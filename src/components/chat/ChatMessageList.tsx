@@ -36,7 +36,7 @@ function ChatMessageRow({
       {!isUser ? (
         <span
           aria-hidden="true"
-          className="mb-4 flex size-6 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary/10 font-mono text-caption font-semibold text-primary"
+          className="mb-4 flex size-icon-lg shrink-0 items-center justify-center rounded-badge border border-primary/30 bg-primary/10 font-mono text-caption font-semibold text-primary"
         >
           {CHAT_COPY.assistantBadge}
         </span>
@@ -78,9 +78,9 @@ function ChatJumpButton({ onClick }: { onClick: () => void }) {
       variant="secondary"
       size="sm"
       onClick={onClick}
-      className="absolute bottom-3 right-4 z-10 min-h-10 rounded-full px-3.5 shadow-lg backdrop-blur sm:right-5"
+      className="absolute bottom-3 right-4 z-10 min-h-control-sm rounded-full px-3.5 shadow-lg backdrop-blur sm:right-5"
     >
-      <ArrowDownIcon className="size-3.5" aria-hidden="true" />
+      <ArrowDownIcon className="size-icon-xs" aria-hidden="true" />
       {CHAT_COPY.jumpDown}
     </Button>
   );

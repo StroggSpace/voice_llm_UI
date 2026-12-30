@@ -34,7 +34,7 @@ function SettingsLoading() {
 
 function SettingsSessionNote({ active }: { active: boolean }) {
   return (
-    <p className="w-full rounded-xl bg-secondary/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+    <p className="w-full rounded-card bg-secondary/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
       {active ? SETTINGS_COPY.activeSessionNote : SETTINGS_COPY.nextSessionNote}
     </p>
   );
@@ -45,7 +45,7 @@ function SettingsErrorNote({ message }: { message: string | null }) {
   return (
     <p
       role="alert"
-      className="w-full rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      className="w-full rounded-card border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
     >
       {message}
     </p>

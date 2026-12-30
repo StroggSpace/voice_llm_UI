@@ -33,7 +33,7 @@ function SidebarBrand({ collapsed }: Pick<SidebarProps, "collapsed">) {
       <img
         src={APP_CONFIG.iconSrc}
         alt={APP_CONFIG.name}
-        className="size-10 rounded-xl border border-border/70"
+        className="size-logo rounded-card border border-border/70"
       />
     );
   }
@@ -42,7 +42,7 @@ function SidebarBrand({ collapsed }: Pick<SidebarProps, "collapsed">) {
       <img
         src={APP_CONFIG.iconSrc}
         alt=""
-        className="size-10 rounded-xl border border-border/70"
+        className="size-logo rounded-card border border-border/70"
       />
       <p className="min-w-0 truncate text-lg font-semibold tracking-tight">
         {APP_CONFIG.name}
@@ -77,7 +77,7 @@ function SidebarNavItem({
         onClick={() => onNavigate(item.id)}
         className={tone}
       >
-        <Icon className="size-5" aria-hidden="true" />
+        <Icon className="size-icon" aria-hidden="true" />
       </Button>
     );
   }
@@ -90,8 +90,8 @@ function SidebarNavItem({
       onClick={() => onNavigate(item.id)}
       className={cn(NAV_BUTTON_BASE, tone)}
     >
-      <span className="flex size-6 shrink-0 items-center justify-center">
-        <Icon className="size-5" aria-hidden="true" />
+      <span className="flex size-icon-lg shrink-0 items-center justify-center">
+        <Icon className="size-icon" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">{item.label}</span>
       {badge ? <Badge tone="muted">{badge}</Badge> : null}
@@ -141,7 +141,7 @@ export function Sidebar({
         <IconButton
           label={LOGOUT_ITEM.label}
           title={LOGOUT_ITEM.label}
-          icon={<LOGOUT_ITEM.icon className="size-5" aria-hidden="true" />}
+          icon={<LOGOUT_ITEM.icon className="size-icon" aria-hidden="true" />}
           variant="secondary"
           onClick={() => void onLogout()}
         />

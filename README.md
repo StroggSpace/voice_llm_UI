@@ -53,7 +53,9 @@ UI-компоненты и theme-provider, CSS-токены, PWA-обвязка 
   пакетов, внешних CDN и лишних subset'ов в precache.
 - Тема — `ThemeProvider` + `useTheme` (`src/components/ThemeProvider.tsx`,
   `src/theme/theme-context.ts`) и один `src/theme.css` с CSS-токенами и переменными
-  Voice UI Kit; `@ui-sdk/*` CSS не подключается. Переключатель — круглая кнопка
+  Voice UI Kit; `@ui-sdk/*` CSS не подключается. Единая органическая шкала:
+  радиусы `badge → control → card → window → composer` (`--radius-*`), размеры
+  контролов/иконок/сайдбара (`--spacing-control*`, `--spacing-icon*`, `--spacing-sidebar*`). Переключатель — круглая кнопка
   `ThemeCycleButton` (хук `useThemeCycle`) в сайдбаре и на входе.
 - Собственный UI-кит `src/components/ui` — единственный слой визуальных компонентов:
   `Button`/`IconButton`, `Card`, `Badge`, `Field`/`Input`/`Textarea`,

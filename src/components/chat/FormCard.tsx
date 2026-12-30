@@ -22,8 +22,8 @@ function FormHeader({ form }: { form: PendingForm }) {
     : form.title || FORM_COPY.formTitle;
   return (
     <div className="mb-4 flex items-start gap-2.5">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-        <QuestionMarkCircleIcon className="size-4" aria-hidden="true" />
+      <span className="mt-0.5 flex size-icon-lg shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+        <QuestionMarkCircleIcon className="size-icon-sm" aria-hidden="true" />
       </span>
       <div className="min-w-0">
         <h3 className="text-sm font-semibold leading-snug">

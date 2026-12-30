@@ -32,7 +32,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           <img
             src={APP_CONFIG.iconSrc}
             alt=""
-            className="size-11 rounded-xl border border-border/70"
+            className="size-control rounded-card border border-border/70"
           />
           <div className="min-w-0">
             <SectionLabel>{LOGIN_COPY.eyebrow}</SectionLabel>
@@ -70,7 +70,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
             loading={submitting}
             disabled={!code}
           >
-            <KeyIcon className="size-4" aria-hidden="true" />
+            <KeyIcon className="size-icon-sm" aria-hidden="true" />
             {LOGIN_COPY.submit}
           </Button>
         </form>

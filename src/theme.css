@@ -86,10 +86,36 @@
   --tracking-section: 0.18em;
   --tracking-orb: 0.2em;
 
-  /* Радиусы и контейнеры */
-  --radius-hairline: 1px;
-  --radius-composer: 1.75rem;
+  /* Органическая шкала радиусов: badge → control → card → window → composer */
+  --radius-badge: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-bubble: 1rem;
+  --radius-tail: 0.5rem;
   --radius-window: 1.5rem;
+  --radius-composer: 1.75rem;
+
+  /* Размеры компонентов (высота тач-таргета ≥ 44px) */
+  --spacing-control-sm: 2.5rem;
+  --spacing-control: 2.75rem;
+  --spacing-control-lg: 3rem;
+  --spacing-composer: 3.25rem;
+  --spacing-header: 3.5rem;
+  --spacing-frame: 0.75rem;
+  --spacing-frame-lg: 1rem;
+  --spacing-logo: 2.5rem;
+  --spacing-sidebar: 15rem;
+  --spacing-sidebar-collapsed: 4rem;
+  --spacing-drawer: 20rem;
+  --spacing-notification: 23rem;
+
+  /* Иконки: xs → sm → md → lg → xl */
+  --spacing-icon-xs: 0.875rem;
+  --spacing-icon-sm: 1rem;
+  --spacing-icon: 1.25rem;
+  --spacing-icon-lg: 1.5rem;
+  --spacing-icon-xl: 1.75rem;
+
   --container-bubble: 86%;
 }
 
@@ -127,7 +153,7 @@
 }
 
 :root {
-  --drawer-width-mobile: min(74vw, 20rem);
+  --drawer-width-mobile: min(74vw, var(--spacing-drawer));
   color-scheme: light;
 }
 
@@ -165,10 +191,10 @@ html {
    Клавиатуру и масштаб решает только viewport meta. */
 .app-frame {
   padding:
-    max(0.75rem, env(safe-area-inset-top, 0px))
-    max(0.75rem, env(safe-area-inset-right, 0px))
-    0.75rem
-    max(0.75rem, env(safe-area-inset-left, 0px));
+    max(var(--spacing-frame), env(safe-area-inset-top, 0px))
+    max(var(--spacing-frame), env(safe-area-inset-right, 0px))
+    var(--spacing-frame)
+    max(var(--spacing-frame), env(safe-area-inset-left, 0px));
 }
 
 @media (max-width: 1023px) {
@@ -179,12 +205,12 @@ html {
 
 @media (min-width: 1024px) {
   .app-frame {
-    gap: 1rem;
+    gap: var(--spacing-frame-lg);
     padding:
-      max(1rem, env(safe-area-inset-top, 0px))
-      max(1rem, env(safe-area-inset-right, 0px))
-      max(1rem, env(safe-area-inset-bottom, 0px))
-      max(1rem, env(safe-area-inset-left, 0px));
+      max(var(--spacing-frame-lg), env(safe-area-inset-top, 0px))
+      max(var(--spacing-frame-lg), env(safe-area-inset-right, 0px))
+      max(var(--spacing-frame-lg), env(safe-area-inset-bottom, 0px))
+      max(var(--spacing-frame-lg), env(safe-area-inset-left, 0px));
   }
 }
 
@@ -319,19 +345,28 @@ svg {
 }
 
 @utility pt-safe-page {
-  padding-top: max(2.5rem, calc(env(safe-area-inset-top) + 1.5rem));
+  padding-top: max(
+    var(--spacing-control-sm),
+    calc(env(safe-area-inset-top) + var(--spacing-icon-lg))
+  );
 }
 
 @utility pb-safe-page {
-  padding-bottom: max(2.5rem, calc(env(safe-area-inset-bottom) + 1.5rem));
+  padding-bottom: max(
+    var(--spacing-control-sm),
+    calc(env(safe-area-inset-bottom) + var(--spacing-icon-lg))
+  );
 }
 
 @utility top-safe-menu {
-  top: max(1rem, env(safe-area-inset-top));
+  top: max(var(--spacing-frame-lg), env(safe-area-inset-top));
 }
 
 @utility top-safe-toast {
-  top: max(4.25rem, calc(env(safe-area-inset-top) + 3.75rem));
+  top: max(
+    calc(var(--spacing-header) + var(--spacing-frame)),
+    calc(env(safe-area-inset-top) + var(--spacing-header) + 0.25rem)
+  );
 }
 
 @utility pt-safe-drawer {

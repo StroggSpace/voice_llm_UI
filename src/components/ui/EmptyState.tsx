@@ -32,8 +32,8 @@ export function EmptyState({
       )}
     >
       {Icon ? (
-        <div className="flex size-11 items-center justify-center rounded-xl border border-border/80 bg-card/60 text-muted-foreground">
-          <Icon className="size-5" aria-hidden="true" />
+        <div className="flex size-control items-center justify-center rounded-card border border-border/80 bg-card/60 text-muted-foreground">
+          <Icon className="size-icon" aria-hidden="true" />
         </div>
       ) : null}
       <div className="flex max-w-md flex-col gap-1.5">

@@ -168,7 +168,7 @@ function TaskCard({
         SURFACE_BASE,
         isPinned ? SURFACE_VARIANTS.accent : SURFACE_VARIANTS.subtle,
         SURFACE_PADDING.sm,
-        "relative flex flex-col gap-1.5 rounded-xl",
+        "relative flex flex-col gap-1.5",
       )}
     >
       {isPinned ? <PinnedMark /> : null}

@@ -37,10 +37,10 @@ function FormExternalField({ field }: { field: FormField }) {
       href={field.url}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline underline-offset-4"
+      className="inline-flex min-h-control items-center gap-2 text-sm font-medium text-primary underline underline-offset-4"
     >
       {FORM_COPY.externalLink}
-      <ArrowTopRightOnSquareIcon className="size-4" aria-hidden="true" />
+      <ArrowTopRightOnSquareIcon className="size-icon-sm" aria-hidden="true" />
     </a>
   );
 }

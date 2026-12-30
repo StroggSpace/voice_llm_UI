@@ -82,7 +82,7 @@ function VoiceErrorBanner({ session }: { session: VoiceSession }) {
   return (
     <div
       role="alert"
-      className="relative z-10 flex w-full items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-xs text-destructive"
+      className="relative z-10 flex w-full items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-xs text-destructive"
     >
       <span className="min-w-0 break-words">{session.shownError}</span>
       <Button
@@ -99,7 +99,7 @@ function VoiceErrorBanner({ session }: { session: VoiceSession }) {
 
 function VoiceConnectingIndicator() {
   return (
-    <span className="inline-flex h-12 items-center gap-2 rounded-full border border-border/80 bg-card px-5 font-mono text-xs uppercase tracking-label text-muted-foreground">
+    <span className="inline-flex h-control-lg items-center gap-2 rounded-full border border-border/80 bg-card px-5 font-mono text-xs uppercase tracking-label text-muted-foreground">
       <Spinner size="sm" />
       {VOICE_COPY.connecting}
     </span>
@@ -114,7 +114,7 @@ function VoiceConnectButton({ onConnect }: { onConnect: () => Promise<void> }) {
       onClick={() => void onConnect()}
       className="gap-2 shadow-sm"
     >
-      <MicrophoneIcon className="size-5" aria-hidden="true" />
+      <MicrophoneIcon className="size-icon" aria-hidden="true" />
       {VOICE_COPY.connect}
     </Button>
   );
@@ -137,7 +137,7 @@ function CloseVoiceButton({
     <IconButton
       label={active ? VOICE_COPY.closeConnected : VOICE_COPY.closeIdle}
       title={active ? VOICE_COPY.closeTitleConnected : VOICE_COPY.closeTitleIdle}
-      icon={<XMarkIcon className="size-5" aria-hidden="true" />}
+      icon={<XMarkIcon className="size-icon" aria-hidden="true" />}
       variant="secondary"
       size="iconLg"
       onClick={onClose}

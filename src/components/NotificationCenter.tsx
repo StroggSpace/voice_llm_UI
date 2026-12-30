@@ -111,7 +111,7 @@ function NotificationCard({ notification }: { notification: AppNotification }) {
           <IconButton
             label={NOTIFICATION_COPY.close}
             title={NOTIFICATION_COPY.closeTitle}
-            icon={<XMarkIcon className="size-5" aria-hidden="true" />}
+            icon={<XMarkIcon className="size-icon" aria-hidden="true" />}
             onClick={handleDismiss}
             className="-mr-1 -mt-1 shrink-0"
           />
@@ -129,7 +129,7 @@ export function NotificationCenter() {
     <div
       aria-live="polite"
       aria-label={NOTIFICATION_COPY.ariaLabel}
-      className="pointer-events-none fixed inset-x-3 top-safe-toast z-90 flex flex-col gap-2 sm:inset-x-auto sm:right-3 sm:w-92"
+      className="pointer-events-none fixed inset-x-3 top-safe-toast z-90 flex flex-col gap-2 sm:inset-x-auto sm:right-3 sm:w-notification"
     >
       <AnimatePresence initial={false} mode="popLayout">
         {notifications.map((notification) => (

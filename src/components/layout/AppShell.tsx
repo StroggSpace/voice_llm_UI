@@ -42,7 +42,7 @@ export function AppShell({
         aria-label={SIDEBAR_COPY.ariaLabel}
         className={cn(
           "app-sidebar hidden shrink-0 flex-col lg:flex",
-          sidebarCollapsed ? "w-16 py-4" : "w-60 px-3 py-4",
+          sidebarCollapsed ? "w-sidebar-collapsed py-4" : "w-sidebar px-3 py-4",
         )}
       >
         {renderSidebar(sidebarCollapsed)}
@@ -61,12 +61,12 @@ export function AppShell({
         data-drawer-open={sidebarOpen ? "true" : "false"}
         className="app-window relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-window border border-border bg-card shadow-xl"
       >
-        <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5">
+        <header className="flex h-header shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5">
           <div className="hidden lg:flex">
             <IconButton
               label={toggleLabel}
               title={toggleLabel}
-              icon={<ViewColumnsIcon className="size-5" aria-hidden="true" />}
+              icon={<ViewColumnsIcon className="size-icon" aria-hidden="true" />}
               variant="ghost"
               onClick={onToggleSidebarCollapsed}
             />
@@ -75,7 +75,7 @@ export function AppShell({
             <IconButton
               label={WORKSPACE_COPY.menuOpen}
               title={WORKSPACE_COPY.menuTitle}
-              icon={<Bars3Icon className="size-5" aria-hidden="true" />}
+              icon={<Bars3Icon className="size-icon" aria-hidden="true" />}
               variant="ghost"
               onClick={onOpenSidebar}
             />

@@ -44,7 +44,7 @@ export function Button({
       )}
     >
       {loading ? (
-        <ArrowPathIcon className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+        <ArrowPathIcon className="size-icon-sm shrink-0 animate-spin" aria-hidden="true" />
       ) : null}
       {children}
     </button>

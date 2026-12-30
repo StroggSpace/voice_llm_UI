@@ -25,7 +25,6 @@ export type ButtonSize =
   | "lg"
   | "icon"
   | "iconLg"
-  | "iconSm"
   | "iconSquare"
   | "bare";
 
@@ -39,13 +38,12 @@ export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 export const BUTTON_SIZES: Record<ButtonSize, string> = {
-  sm: "min-h-11 rounded-lg px-2.5 py-2 text-xs",
-  md: "min-h-11 rounded-xl px-4 py-2.5 text-sm",
-  lg: "min-h-12 rounded-full px-5 py-3 text-sm",
-  icon: "size-11 rounded-full p-0",
-  iconSquare: "size-11 rounded-xl p-0",
-  iconLg: "size-12 rounded-full p-0",
-  iconSm: "size-9 rounded-full p-0",
+  sm: "min-h-control rounded-control px-2.5 py-2 text-xs",
+  md: "min-h-control rounded-control px-4 py-2.5 text-sm",
+  lg: "min-h-control-lg rounded-full px-5 py-3 text-sm",
+  icon: "size-control rounded-full p-0",
+  iconSquare: "size-control rounded-control p-0",
+  iconLg: "size-control-lg rounded-full p-0",
   bare: "rounded-none p-0",
 };
 
@@ -53,12 +51,12 @@ export const BUTTON_FULL_WIDTH = "w-full";
 
 export const ICON_BUTTON_ACTIVE = "bg-secondary text-foreground";
 
-export const COMPACT_ACTION_BUTTON_CLASS = "min-h-11 rounded-lg px-2 py-1.5 text-xs";
+export const COMPACT_ACTION_BUTTON_CLASS = "min-h-control rounded-control px-2 py-1.5 text-xs";
 
 export const SPINNER_SIZES = {
-  sm: "size-4",
-  md: "size-5",
-  lg: "size-7",
+  sm: "size-icon-sm",
+  md: "size-icon",
+  lg: "size-icon-xl",
 } as const;
 
 // ─── Surfaces / Cards ────────────────────────────────────────────────────────
@@ -66,7 +64,7 @@ export const SPINNER_SIZES = {
 export type SurfaceVariant = "default" | "subtle" | "inset" | "accent" | "warning";
 export type SurfacePadding = "none" | "sm" | "md" | "lg";
 
-export const SURFACE_BASE = "rounded-2xl border text-card-foreground";
+export const SURFACE_BASE = "rounded-card border text-card-foreground";
 
 export const SURFACE_VARIANTS: Record<SurfaceVariant, string> = {
   default: "border-border bg-card shadow-sm",
@@ -88,7 +86,7 @@ export const SURFACE_PADDING: Record<SurfacePadding, string> = {
 export type { BadgeTone };
 
 export const BADGE_BASE =
-  "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-micro font-medium uppercase tracking-wider";
+  "inline-flex shrink-0 items-center gap-1 rounded-badge border px-1.5 py-0.5 font-mono text-micro font-medium uppercase tracking-meta";
 
 export const BADGE_TONES: Record<BadgeTone, string> = {
   neutral: "border-border/80 bg-secondary text-secondary-foreground",
@@ -116,26 +114,26 @@ export const FIELD_LABEL_CLASS = "text-sm font-medium text-foreground";
 export const FIELD_DESCRIPTION_CLASS = "text-xs leading-relaxed text-muted-foreground";
 export const FIELD_ERROR_CLASS = "text-sm text-destructive";
 
-const CONTROL_BASE = `w-full rounded-xl border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground transition focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${FOCUS_RING}`;
+const CONTROL_BASE = `w-full rounded-control border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground transition focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${FOCUS_RING}`;
 
-export const INPUT_CLASS = `${CONTROL_BASE} min-h-11`;
-export const TEXTAREA_CLASS = `${CONTROL_BASE} min-h-12 resize-none`;
+export const INPUT_CLASS = `${CONTROL_BASE} min-h-control`;
+export const TEXTAREA_CLASS = `${CONTROL_BASE} min-h-control-lg resize-none`;
 
 export const OPTION_ROW_CLASS =
-  "flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-border px-3 py-2.5 text-sm transition hover:bg-secondary/50 has-checked:border-primary/50 has-checked:bg-accent/30 has-focus-visible:ring-2 has-focus-visible:ring-ring/40";
+  "flex min-h-control cursor-pointer items-start gap-2.5 rounded-control border border-border px-3 py-2.5 text-sm transition hover:bg-secondary/50 has-checked:border-primary/50 has-checked:bg-accent/30 has-focus-visible:ring-2 has-focus-visible:ring-ring/40";
 
-export const OPTION_INPUT_CLASS = "mt-0.5 size-5 accent-primary";
+export const OPTION_INPUT_CLASS = "mt-0.5 size-icon accent-primary";
 
 // ─── Toggles / Filters ───────────────────────────────────────────────────────
 
 export const TOGGLE_CHIP_CLASS =
-  "h-auto min-h-11 rounded-lg border border-border/80 bg-transparent px-2.5 py-1 font-mono text-2xs font-medium uppercase tracking-meta text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
+  "h-auto min-h-control rounded-control border border-border/80 bg-transparent px-2.5 py-1 font-mono text-2xs font-medium uppercase tracking-meta text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
 
 export const TOGGLE_GROUP_CLASS = "flex flex-wrap gap-1.5";
 
 // ─── Sidebar / Navigation ────────────────────────────────────────────────────
 
-export const NAV_BUTTON_BASE = `flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-body font-medium transition ${FOCUS_RING}`;
+export const NAV_BUTTON_BASE = `flex min-h-control-lg w-full items-center gap-3 rounded-card px-3 text-left text-body font-medium transition ${FOCUS_RING}`;
 export const NAV_BUTTON_ACTIVE = "bg-secondary text-foreground";
 export const NAV_BUTTON_INACTIVE =
   "text-foreground/85 hover:bg-secondary/50 hover:text-foreground";
@@ -157,20 +155,20 @@ export const CHAT_SCROLL_CLASS =
 export const MESSAGE_BUBBLE_BASE =
   "whitespace-pre-wrap break-words px-3.5 py-2.5 text-sm leading-relaxed";
 export const MESSAGE_BUBBLE_USER =
-  "rounded-lg rounded-br-sm bg-primary text-primary-foreground";
+  "rounded-bubble rounded-br-tail bg-primary text-primary-foreground";
 export const MESSAGE_BUBBLE_ASSISTANT =
-  "rounded-lg rounded-bl-sm border border-border/80 bg-card/60 text-card-foreground";
+  "rounded-bubble rounded-bl-tail border border-border/80 bg-card/60 text-card-foreground";
 
 export const COMPOSER_SHELL_CLASS =
-  "flex min-h-13 flex-1 items-end gap-1 rounded-composer border border-border/80 bg-card/90 p-1.5 pl-3 shadow-sm transition focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/15";
+  "flex min-h-composer flex-1 items-end gap-1 rounded-composer border border-border/80 bg-card/90 p-1.5 pl-3 shadow-sm transition focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/15";
 
 export const COMPOSER_TEXTAREA_CLASS =
-  "min-h-10 max-h-32 w-full resize-none overflow-y-auto rounded-none border-0 bg-transparent px-0 py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-transparent focus:ring-0 focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
+  "min-h-control-sm max-h-32 w-full resize-none overflow-y-auto rounded-none border-0 bg-transparent px-0 py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-transparent focus:ring-0 focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
 
 // ─── Notifications ───────────────────────────────────────────────────────────
 
 export const NOTIFICATION_BASE =
-  "pointer-events-auto relative overflow-hidden rounded-xl border bg-card/95 text-card-foreground shadow-xl backdrop-blur";
+  "pointer-events-auto relative overflow-hidden rounded-card border bg-card/95 text-card-foreground shadow-xl backdrop-blur";
 
 export const NOTIFICATION_TONE_BAR: Record<string, string> = {
   info: "bg-primary",

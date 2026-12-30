@@ -16,7 +16,7 @@ function PermissionResources({ resources }: { resources: string[] }) {
       {resources.map((resource) => (
         <li
           key={resource}
-          className="break-all rounded-lg border border-warning/20 bg-background/70 px-2.5 py-1.5 font-mono text-xs text-foreground"
+          className="break-all rounded-control border border-warning/20 bg-background/70 px-2.5 py-1.5 font-mono text-xs text-foreground"
         >
           {resource}
         </li>
@@ -33,7 +33,7 @@ export function PermissionCard({ permission, busy, onReply }: PermissionCardProp
     <Card variant="warning" padding="md">
       <div className="flex flex-col gap-2">
         <h3 className="flex items-start gap-2 text-sm font-semibold leading-snug text-warning">
-          <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <ExclamationTriangleIcon className="mt-0.5 size-icon-sm shrink-0" aria-hidden="true" />
           <span>
             {FORM_COPY.permissions.titlePrefix}: {actionLabel}
           </span>

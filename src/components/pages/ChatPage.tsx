@@ -151,7 +151,7 @@ function ChatComposer({
             title={CHAT_COPY.send}
             disabled={disabled || !canSend}
           >
-            <PaperAirplaneIcon className="size-5" aria-hidden="true" />
+            <PaperAirplaneIcon className="size-icon" aria-hidden="true" />
           </Button>
         </div>
       </ScreenColumn>

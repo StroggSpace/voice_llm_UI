@@ -13,7 +13,7 @@ export function ThemeCycleButton({ className }: ThemeCycleButtonProps) {
     <IconButton
       label={label}
       title={label}
-      icon={<Icon className="size-5" aria-hidden="true" />}
+      icon={<Icon className="size-icon" aria-hidden="true" />}
       variant="secondary"
       className={cn(className)}
       onClick={cycle}

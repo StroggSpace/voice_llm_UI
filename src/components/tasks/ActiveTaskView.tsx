@@ -103,7 +103,7 @@ function ActiveTaskHeader({
       <IconButton
         label={CHAT_COPY.taskBack}
         title={CHAT_COPY.taskBackTitle}
-        icon={<ArrowLeftIcon className="size-5" aria-hidden="true" />}
+        icon={<ArrowLeftIcon className="size-icon" aria-hidden="true" />}
         variant="secondary"
         onClick={onBack}
       />
