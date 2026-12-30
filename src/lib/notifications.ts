@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { NOTIFICATION_DEFAULT_DURATION } from "../config/notifications";
 
 export type NotificationKind = "pwa" | "network" | "service" | "task" | "settings";
 export type NotificationSeverity = "info" | "success" | "warning" | "error";
@@ -40,19 +41,6 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-function defaultDuration(severity: NotificationSeverity): number {
-  switch (severity) {
-    case "error":
-      return 9000;
-    case "warning":
-      return 8000;
-    case "success":
-      return 4500;
-    default:
-      return 5500;
-  }
-}
-
 /** Добавить или обновить уведомление (по key) в едином центре. */
 export function notify(input: NotificationInput): string {
   const severity = input.severity ?? "info";
@@ -66,7 +54,10 @@ export function notify(input: NotificationInput): string {
     title: input.title,
     description: input.description,
     actions: input.actions ?? [],
-    duration: input.duration === undefined ? defaultDuration(severity) : input.duration,
+    duration:
+      input.duration === undefined
+        ? NOTIFICATION_DEFAULT_DURATION[severity]
+        : input.duration,
     dismissible: input.dismissible ?? true,
     createdAt: existingIndex >= 0 ? items[existingIndex].createdAt : now,
     updatedAt: now,

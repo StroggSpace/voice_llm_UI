@@ -1,6 +1,7 @@
-import { Button } from "@ui-sdk/react/button";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { FORM_COPY, PERMISSION_ACTION_LABELS } from "../../config/forms";
 import type { PendingPermission } from "../../lib/api";
-import { BTN_PRIMARY, BTN_SECONDARY } from "./styles";
+import { Button, Card } from "../ui";
 
 interface PermissionCardProps {
   permission: PendingPermission;
@@ -8,61 +9,57 @@ interface PermissionCardProps {
   onReply: (requestId: string, decision: "once" | "reject") => Promise<boolean>;
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  edit: "Изменение файла",
-  write: "Запись файла",
-  bash: "Выполнение команды",
-};
+function PermissionResources({ resources }: { resources: string[] }) {
+  if (resources.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-1">
+      {resources.map((resource) => (
+        <li
+          key={resource}
+          className="break-all rounded-lg border border-warning/20 bg-background/70 px-2.5 py-1.5 font-mono text-xs text-foreground"
+        >
+          {resource}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Карточка подтверждения permission.asked для чата. */
 export function PermissionCard({ permission, busy, onReply }: PermissionCardProps) {
-  const actionLabel = ACTION_LABELS[permission.action] ?? permission.action;
+  const actionLabel = PERMISSION_ACTION_LABELS[permission.action] ?? permission.action;
 
   return (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-50/70 p-4 dark:bg-amber-950/20">
+    <Card variant="warning" padding="md">
       <div className="flex flex-col gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-100">
-          <span className="flex size-5 items-center justify-center rounded-full bg-amber-500/20 text-[11px] text-amber-700 dark:text-amber-200">
-            !
+        <h3 className="flex items-start gap-2 text-sm font-semibold leading-snug text-warning">
+          <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {FORM_COPY.permissions.titlePrefix}: {actionLabel}
           </span>
-          Нужно подтверждение: {actionLabel}
         </h3>
         {permission.message ? (
-          <p className="text-sm text-amber-900/80 dark:text-amber-100/80">
-            {permission.message}
-          </p>
+          <p className="text-sm leading-relaxed text-foreground/80">{permission.message}</p>
         ) : null}
-        {permission.resources.length > 0 ? (
-          <ul className="flex flex-col gap-1">
-            {permission.resources.map((resource) => (
-              <li
-                key={resource}
-                className="break-all rounded-lg border border-amber-500/15 bg-background/70 px-2.5 py-1.5 font-mono text-xs text-foreground"
-              >
-                {resource}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <PermissionResources resources={permission.resources} />
       </div>
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
         <Button
-          type="button"
-          className={BTN_SECONDARY}
+          variant="secondary"
           disabled={busy}
           onClick={() => void onReply(permission.id, "reject")}
         >
-          Отклонить
+          {FORM_COPY.permissions.reject}
         </Button>
         <Button
-          type="button"
-          className={BTN_PRIMARY}
+          variant="primary"
           disabled={busy}
+          loading={busy}
           onClick={() => void onReply(permission.id, "once")}
         >
-          {busy ? "Отправка…" : "Разрешить"}
+          {busy ? FORM_COPY.permissions.sending : FORM_COPY.permissions.allow}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,8 +1,20 @@
 import { motion } from "motion/react";
-import { Button } from "@ui-sdk/react/button";
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+import { QueueListIcon } from "@heroicons/react/24/outline";
+import { TASK_STATUS_FILTERS, TASK_STATUS_META, TASKS_COPY } from "../../config/tasks";
 import type { TaskInfo, TaskStatus } from "../../lib/api";
-import { BTN_SECONDARY, STATUS_CLASSES, STATUS_LABELS, formatTimestamp } from "./styles";
+import { cn } from "../../lib/utils/cn";
+import { formatTimestamp } from "../../lib/utils/format";
+import {
+  Badge,
+  Button,
+  ChipToggle,
+  ChipToggleGroup,
+  COMPACT_ACTION_BUTTON_CLASS,
+  EmptyState,
+  SURFACE_BASE,
+  SURFACE_PADDING,
+  SURFACE_VARIANTS,
+} from "../ui";
 
 interface TasksPanelProps {
   tasks: TaskInfo[];
@@ -16,14 +28,189 @@ interface TasksPanelProps {
   onReopen: (taskId: string) => void;
 }
 
-const STATUS_FILTERS: { value: TaskStatus; label: string }[] = [
-  { value: "active", label: "Активные" },
-  { value: "paused", label: "Пауза" },
-  { value: "completed", label: "Готово" },
-];
+function TaskFilters({
+  selectedStatuses,
+  onChangeStatuses,
+  onClearStatuses,
+}: Pick<TasksPanelProps, "selectedStatuses" | "onChangeStatuses" | "onClearStatuses">) {
+  const hasFilter = selectedStatuses.length > 0;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <ChipToggle
+        pressed={!hasFilter}
+        onPressedChange={() => onClearStatuses()}
+      >
+        {TASKS_COPY.filterAll}
+      </ChipToggle>
+      <ChipToggleGroup
+        multiple
+        ariaLabel={TASKS_COPY.filterAriaLabel}
+        value={selectedStatuses}
+        onValueChange={(value) => onChangeStatuses(value as TaskStatus[])}
+        className="flex flex-wrap gap-1.5"
+      >
+        {TASK_STATUS_FILTERS.map((filter) => (
+          <ChipToggle key={filter.value} value={filter.value}>
+            {filter.label}
+          </ChipToggle>
+        ))}
+      </ChipToggleGroup>
+    </div>
+  );
+}
 
-const FILTER_CHIP_CLASS =
-  "h-auto min-h-10 rounded-md border border-border/80 bg-transparent px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
+function TaskEmpty({ filtered }: { filtered: boolean }) {
+  return (
+    <EmptyState
+      icon={QueueListIcon}
+      title={filtered ? TASKS_COPY.emptyFiltered : TASKS_COPY.empty}
+      description={filtered ? undefined : TASKS_COPY.emptyHint}
+      compact
+      className="flex-1"
+    />
+  );
+}
+
+function TaskActions({
+  task,
+  isPinned,
+  busy,
+  onPin,
+  onComplete,
+  onReopen,
+}: Pick<TasksPanelProps, "busy" | "onPin" | "onComplete" | "onReopen"> & {
+  task: TaskInfo;
+  isPinned: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      <Button
+        variant="secondary"
+        size="sm"
+        className={COMPACT_ACTION_BUTTON_CLASS}
+        disabled={busy}
+        onClick={() => onPin(task.id)}
+      >
+        {isPinned ? TASKS_COPY.opened : TASKS_COPY.open}
+      </Button>
+      {task.completed ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          className={COMPACT_ACTION_BUTTON_CLASS}
+          disabled={busy}
+          onClick={() => onReopen(task.id)}
+        >
+          {TASKS_COPY.reopen}
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          className={COMPACT_ACTION_BUTTON_CLASS}
+          disabled={busy}
+          onClick={() => onComplete(task.id)}
+        >
+          {TASKS_COPY.complete}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function TaskCard({
+  task,
+  isPinned,
+  busy,
+  onPin,
+  onComplete,
+  onReopen,
+}: Pick<TasksPanelProps, "busy" | "onPin" | "onComplete" | "onReopen"> & {
+  task: TaskInfo;
+  isPinned: boolean;
+}) {
+  const meta = TASK_STATUS_META[task.status] ?? TASK_STATUS_META.active;
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      className={cn(
+        SURFACE_BASE,
+        isPinned ? SURFACE_VARIANTS.accent : SURFACE_VARIANTS.subtle,
+        SURFACE_PADDING.sm,
+        "relative flex flex-col gap-1.5 rounded-xl",
+      )}
+    >
+      {isPinned ? (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-primary"
+        />
+      ) : null}
+      <div className="flex items-start justify-between gap-2">
+        <Button
+          variant="bare"
+          size="bare"
+          onClick={() => onPin(task.id)}
+          disabled={busy}
+          className="min-w-0 flex-1 whitespace-normal break-words text-sm font-medium leading-snug"
+        >
+          {task.title}
+        </Button>
+        <Badge tone={meta.tone}>{meta.label}</Badge>
+      </div>
+      <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+        <span>{formatTimestamp(task.updated ?? task.created)}</span>
+        {isPinned ? (
+          <span className="inline-flex items-center gap-1 text-primary">
+            {TASKS_COPY.activeMark}
+          </span>
+        ) : null}
+      </div>
+      <TaskActions
+        task={task}
+        isPinned={isPinned}
+        busy={busy}
+        onPin={onPin}
+        onComplete={onComplete}
+        onReopen={onReopen}
+      />
+    </motion.article>
+  );
+}
+
+function TaskList({
+  tasks,
+  pinnedTaskId,
+  hasFilter,
+  busy,
+  onPin,
+  onComplete,
+  onReopen,
+}: Omit<TasksPanelProps, "selectedStatuses" | "onChangeStatuses" | "onClearStatuses"> & {
+  hasFilter: boolean;
+}) {
+  if (tasks.length === 0) {
+    return <TaskEmpty filtered={hasFilter} />;
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
+      {tasks.map((task) => (
+        <TaskCard
+          key={task.id}
+          task={task}
+          isPinned={task.id === pinnedTaskId}
+          busy={busy}
+          onPin={onPin}
+          onComplete={onComplete}
+          onReopen={onReopen}
+        />
+      ))}
+    </div>
+  );
+}
 
 /** Список задач-сессий executor для бокового меню. */
 export function TasksPanel({
@@ -37,122 +224,22 @@ export function TasksPanel({
   onComplete,
   onReopen,
 }: TasksPanelProps) {
-  const hasFilter = selectedStatuses.length > 0;
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Toggle
-          pressed={!hasFilter}
-          onPressedChange={() => onClearStatuses()}
-          className={FILTER_CHIP_CLASS}
-        >
-          Все
-        </Toggle>
-        <ToggleGroup
-          multiple
-          aria-label="Фильтр задач по статусу"
-          value={selectedStatuses}
-          onValueChange={(value: string[]) => onChangeStatuses(value as TaskStatus[])}
-          className="flex flex-wrap gap-1.5"
-        >
-          {STATUS_FILTERS.map((filter) => (
-            <Toggle key={filter.value} value={filter.value} className={FILTER_CHIP_CLASS}>
-              {filter.label}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
-        {tasks.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-              {hasFilter ? "Нет задач с фильтром" : "Задач пока нет"}
-            </p>
-            <p className="text-xs text-muted-foreground/80">
-              Задачи появляются, когда ассистент подключает исполнителя.
-            </p>
-          </div>
-        ) : (
-          tasks.map((task) => {
-            const isPinned = task.id === pinnedTaskId;
-            const statusLabel = STATUS_LABELS[task.status] ?? task.status;
-            const statusClass = STATUS_CLASSES[task.status] ?? STATUS_CLASSES.active;
-            return (
-              <motion.article
-                key={task.id}
-                layout
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className={`relative flex flex-col gap-1.5 rounded-lg border px-3 py-2.5 transition ${
-                  isPinned
-                    ? "border-primary/50 bg-accent/50"
-                    : "border-border/60 bg-transparent hover:border-border hover:bg-secondary/30"
-                }`}
-              >
-                {isPinned ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-primary"
-                  />
-                ) : null}
-                <div className="flex items-start justify-between gap-2">
-                  <Button
-                    type="button"
-                    onClick={() => onPin(task.id)}
-                    disabled={busy}
-                    className="h-auto min-w-0 flex-1 justify-start whitespace-normal break-words rounded-none border-0 bg-transparent p-0 text-left text-sm font-medium leading-snug text-foreground hover:bg-transparent hover:text-primary"
-                  >
-                    {task.title}
-                  </Button>
-                  <span
-                    className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider ${statusClass}`}
-                  >
-                    {statusLabel}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
-                  <span>{formatTimestamp(task.updated ?? task.created)}</span>
-                  {isPinned ? (
-                    <span className="inline-flex items-center gap-1 text-primary">АКТИВНАЯ</span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <Button
-                    type="button"
-                    className={`${BTN_SECONDARY} min-h-9 rounded-md px-2.5 py-1.5 text-xs`}
-                    disabled={busy}
-                    onClick={() => onPin(task.id)}
-                  >
-                    {isPinned ? "Открыта" : "Открыть"}
-                  </Button>
-                  {task.completed ? (
-                    <Button
-                      type="button"
-                      className={`${BTN_SECONDARY} min-h-9 rounded-md px-2.5 py-1.5 text-xs`}
-                      disabled={busy}
-                      onClick={() => onReopen(task.id)}
-                    >
-                      Вернуть
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      className={`${BTN_SECONDARY} min-h-9 rounded-md px-2.5 py-1.5 text-xs`}
-                      disabled={busy}
-                      onClick={() => onComplete(task.id)}
-                    >
-                      Завершить
-                    </Button>
-                  )}
-                </div>
-              </motion.article>
-            );
-          })
-        )}
-      </div>
+      <TaskFilters
+        selectedStatuses={selectedStatuses}
+        onChangeStatuses={onChangeStatuses}
+        onClearStatuses={onClearStatuses}
+      />
+      <TaskList
+        tasks={tasks}
+        pinnedTaskId={pinnedTaskId}
+        hasFilter={selectedStatuses.length > 0}
+        busy={busy}
+        onPin={onPin}
+        onComplete={onComplete}
+        onReopen={onReopen}
+      />
     </div>
   );
 }

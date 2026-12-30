@@ -1,6 +1,7 @@
 # voice_llm_UI
 
 PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**,
+**Heroicons React 2.2.0** (единственный источник иконок, инлайн-SVG в коде нет),
 **UI SDK** `@ui-sdk/react` / `@ui-sdk/core` 0.1.0-beta.26 (доступные поведения, диалоги,
 выбор, командная палитра), **Motion 15.0.4** (`motion/react` —
 layout/enter/exit-анимации, reduced-motion) и официальные рельсы Pipecat —
@@ -36,16 +37,27 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - Тема — один файл `src/theme.css` с CSS-переменными Voice UI Kit и UI SDK (`--ui-*`
   маппятся на наши `--color-*`); `@ui-sdk/core/layer.css` и `web.css` подключены в `theme.css`.
   Переключатель — `ThemeMenu` и команды темы в палитре.
-- UI SDK используется как слой поведений: `Dialog`/`Field`/`Select`/`Input` в настройках,
-  `ToggleGroup` в фильтрах задач, `Tabs` в мобильной навигации, `Command` в палитре,
-  `Drawer` для голосового диалога.
+- Собственный UI-кит `src/components/ui` — единственный слой визуальных компонентов:
+  `Button`/`IconButton`, `Card`, `Badge`/`StatusDot`, `Field`/`Input`/`Textarea`,
+  `Select`, `Toggle`, `Tabs`, `Modal`, `Menu`, `EmptyState`, `LoadingState`/`ErrorState`,
+  `Spinner`, `SectionLabel`/`Divider`. Все варианты и размеры — в `ui/presets.ts` на
+  CSS-токенах; бизнес-компоненты не собирают классы кнопок/полей вручную.
+- UI SDK используется как слой поведений: `Dialog`/`Field`/`Select`/`Input` в модалках,
+  `ToggleGroup` в фильтрах и теме, `Tabs` в боковом меню, `Menu` в выборе темы,
+  `Command` в палитре, `Button`/`Textarea` в композере.
+- Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
+  `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,
+  `useChatAutoScroll`, `useSettingsController`, `useVoiceSession`, `useOrbSignal`,
+  `useWakeLock`, `usePwaNotifications` и др.), чистые функции — в `src/lib/utils`.
+  Константы, конфиги, тексты и пресеты живут отдельно в `src/config/*`.
 - Единый центр уведомлений (`NotificationCenter` + стор `lib/notifications.ts`):
   PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с
   Motion-анимацией; офлайн и доступное обновление — persistent-уведомления,
   остальные — временные с действиями («Повторить», «Открыть», «Обновить»).
-- Motion + React 19.3 `<ViewTransition>`: появление сообщений, карточек и панели
-  закреплённой задачи (`pin` → морфинг/въезд панели), `MotionConfig reducedMotion="user"`.
-- Голосовой консоль использует **ASCII ORB** на WebGL2 (`AsciiOrb`): шейдер с атласом
+- Motion: появление сообщений и карточек, морфинг диалога и активной задачи,
+  появление ASCII ORB из центра, слайд рабочего пространства за боковым меню,
+  `MotionConfig reducedMotion="user"`.
+- Голосовой режим использует **ASCII ORB** на WebGL2 (`AsciiOrb`): шейдер с атласом
   глифов Geist Mono, состояниями `idle/connecting/listening/thinking/speaking/error`,
   реакцией на `ClientUserAudioLevel`/`ClientBotAudioLevel`; пауза вне экрана, DPR ≤ 2,
   статичный кадр при `prefers-reduced-motion`. Ответы ассистента появляются через
@@ -85,7 +97,7 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 Вход полностью нарисован во фронтенде (`LoginScreen`); HTML-формы на бэкенде нет.
 Секретов в JS-бандле нет: cookie HttpOnly, WS-тикет выдаётся сервером на сессию.
 Рабочее пространство опрашивает `/api/chat` и `/api/tasks` (интервал 2 с, пауза при
-скрытой вкладке) и показывает toast о завершившейся фоновой задаче с действием «Открыть».
+скрытой вкладке) и показывает уведомление о завершившейся фоновой задаче с действием «Открыть».
 
 ## Разработка
 
@@ -118,27 +130,35 @@ public/icons/              иконки 192/512/maskable/apple-touch (едины
 src/main.tsx               шрифты, токены, ThemeProvider, StrictMode
 src/App.tsx                авторизация, lazy-загрузка рабочего пространства
 src/lib/api.ts             типизированные fetch-обёртки всего HTTP API бэкенда
-src/components/LoginScreen.tsx   вход по коду на примитивах UI Kit
+src/config/               константы, тексты, пресеты и настройки по домену
+                           (app, navigation, commands, chat, tasks, forms, settings,
+                           voice, ascii, orb, notifications, viewport, auth)
+src/hooks/                хуки логики: auth, данные/действия/навигация workspace,
+                           композер, формы, автоскролл, настройки, голос, PWA
+src/lib/utils/            чистые утилиты: cn, errors, format, forms, settings, ascii,
+                           audio, url, workspace (без дублей)
+src/lib/notifications.ts  стор единого центра уведомлений
+src/components/ui/        полный UI-кит: presets.ts + Button, IconButton, Card, Badge,
+                           Field, Input, Select, Toggle, Tabs, Modal, Menu, EmptyState,
+                           StateView, Spinner, SectionLabel, index
+src/components/layout/    AppShell (сдвиг workspace + scrim), WorkspaceHeader
+src/components/LoginScreen.tsx   вход по коду (хук useLoginForm + UI-кит)
 src/components/AssistantApp.tsx  рабочее пространство: шапка, бургер, диалог/задача,
                                  полноэкранный голос, палитра, настройки, опрос
-src/components/Sidebar.tsx      выезжающее боковое меню: разделы, тема, задачи, выход
-src/lib/notifications.ts        стор единого центра уведомлений
-src/lib/viewport.ts             visualViewport-хук (клавиатура, safe areas, standalone)
+src/components/Sidebar.tsx      боковое меню: Tabs «Разделы/Задачи», тема, задачи, выход
+src/components/NotificationCenter.tsx  стек уведомлений (Motion, PWA/сеть/сервис/задачи)
+src/components/voice/VoiceControl.tsx  голосовой режим (PipecatAppBase + useVoiceSession)
+src/components/voice/VoiceMode.tsx     микрокомпоненты сцены: ORB, статус, транскрипт, контролы
+src/components/voice/AsciiOrb.tsx      WebGL2 ASCII-орб (шейдеры в config/orb.ts)
+src/components/chat/             ChatPanel, ChatMessageList, AsciiReveal, FormCard,
+                                 FormFieldControl, PermissionCard, TasksPanel, ActiveTaskView
+src/components/CommandPalette.tsx      командная палитра (UI SDK Command + общий Modal)
+src/components/SettingsDialog.tsx модалка настроек голоса (useSettingsController + UI-кит)
+src/components/ThemeMenu.tsx     выбор темы (UI SDK Menu + пресеты UI-кита)
+src/components/PwaStatus.tsx     мост сети/PWA/обновлений в NotificationCenter
 public/splash/                  iOS apple-touch-startup-image (светлая/тёмная тема)
 public/screenshots/             screenshots для manifest install UI
-src/components/NotificationCenter.tsx  стек уведомлений (Motion, PWA/сеть/сервис/задачи)
-src/components/voice/VoiceControl.tsx  полноэкранный голосовой режим с ASCII Orb
-                                 (PipecatAppBase + Voice UI Kit, morph из центра)
-src/components/voice/AsciiOrb.tsx      WebGL2 ASCII-орб со шрифтовым атласом и состояниями
-src/components/voice/orb-states.ts     OrbState и подписи состояний
-src/components/chat/AsciiReveal.tsx    декодирование текста из ASCII-шума
-src/components/CommandPalette.tsx      командная палитра (Dialog + Command из UI SDK)
-src/components/chat/             ChatPanel, ActiveTaskView, TasksPanel,
-                                 FormCard, PermissionCard, ChatMessageList, styles
-src/components/SettingsDialog.tsx модалка настроек голоса на UI SDK Dialog/Field/Select
-src/components/ThemeMenu.tsx     выбор темы (светлая/тёмная/системная)
-src/components/PwaStatus.tsx     мост сети/PWA/обновлений в NotificationCenter
-src/theme.css              токены Voice UI Kit и UI SDK + Tailwind 4
+src/theme.css              токены Voice UI Kit, UI SDK и семантические токены + Tailwind 4
 ```
 
 ## Деплой

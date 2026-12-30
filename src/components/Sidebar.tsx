@@ -1,22 +1,53 @@
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
+import { APP_CONFIG } from "../config/app";
+import {
+  LOGOUT_ITEM,
+  NAVIGATION_ITEMS,
+  SIDEBAR_COPY,
+  SIDEBAR_TABS,
+  THEME_OPTIONS,
+  type NavigationId,
+  type SidebarTab,
+  type ThemePreference,
+  type WorkspaceView,
+} from "../config/navigation";
+import { TASKS_COPY } from "../config/tasks";
 import type { TaskInfo, TaskStatus } from "../lib/api";
+import { cn } from "../lib/utils/cn";
+import { formatCount } from "../lib/utils/format";
 import { TasksPanel } from "./chat/TasksPanel";
-import { SECTION_LABEL } from "./chat/styles";
-
-export type SidebarTheme = "light" | "dark" | "system";
+import {
+  Button,
+  Divider,
+  NAV_BUTTON_ACTIVE,
+  NAV_BUTTON_BASE,
+  NAV_BUTTON_INACTIVE,
+  SECTION_LABEL_CLASS,
+  SectionLabel,
+  SIDEBAR_PANEL_CLASS,
+  SegmentToggle,
+  SegmentToggleGroup,
+  StatusDot,
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "./ui";
 
 interface SidebarProps {
   open: boolean;
   statusText: string;
   statusActive: boolean;
-  activeView: "chat" | "task" | "voice";
-  theme: SidebarTheme;
+  activeView: WorkspaceView;
+  tab: SidebarTab;
+  onTabChange: (tab: SidebarTab) => void;
+  theme: ThemePreference;
   onChat: () => void;
   onVoice: () => void;
   onSettings: () => void;
   onCommand: () => void;
-  onTheme: (theme: SidebarTheme) => void;
+  onTheme: (theme: ThemePreference) => void;
   onLogout: () => void | Promise<void>;
   tasks: TaskInfo[];
   pinnedTaskId: string | null;
@@ -29,53 +60,27 @@ interface SidebarProps {
   onReopen: (taskId: string) => void;
 }
 
-function ChatIcon() {
+function SidebarHeader({
+  statusText,
+  statusActive,
+}: Pick<SidebarProps, "statusText" | "statusActive">) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
+    <div className="flex shrink-0 items-center gap-3">
+      <img
+        src={APP_CONFIG.iconSrc}
+        alt=""
+        className="size-10 rounded-xl border border-border/70"
+      />
+      <div className="min-w-0">
+        <p className="text-xl font-semibold tracking-tight">{APP_CONFIG.name}</p>
+        <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          <StatusDot active={statusActive} />
+          <span className="truncate">{statusText}</span>
+        </div>
+      </div>
+    </div>
   );
 }
-
-function MicIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
-    </svg>
-  );
-}
-
-function SlidersIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4" />
-    </svg>
-  );
-}
-
-function CommandIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  );
-}
-
-function LogoutIcon() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-    </svg>
-  );
-}
-
-const THEME_OPTIONS: { value: SidebarTheme; label: string }[] = [
-  { value: "light", label: "Светлая" },
-  { value: "dark", label: "Тёмная" },
-  { value: "system", label: "Авто" },
-];
 
 function NavButton({
   label,
@@ -94,11 +99,10 @@ function NavButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium transition ${
-        active
-          ? "bg-secondary text-foreground"
-          : "text-foreground/85 hover:bg-secondary/50 hover:text-foreground"
-      }`}
+      className={cn(
+        NAV_BUTTON_BASE,
+        active ? NAV_BUTTON_ACTIVE : NAV_BUTTON_INACTIVE,
+      )}
     >
       <span className="flex size-6 shrink-0 items-center justify-center">{icon}</span>
       <span className="min-w-0 flex-1">{label}</span>
@@ -109,12 +113,154 @@ function NavButton({
   );
 }
 
+function SidebarThemeControl({
+  theme,
+  onTheme,
+}: Pick<SidebarProps, "theme" | "onTheme">) {
+  return (
+    <div className="mt-2 flex flex-col gap-2 px-3 py-2">
+      <SectionLabel>{SIDEBAR_COPY.themeLabel}</SectionLabel>
+      <SegmentToggleGroup
+        value={theme}
+        onValueChange={(next) => onTheme(next as ThemePreference)}
+        ariaLabel={SIDEBAR_COPY.themeAriaLabel}
+      >
+        {THEME_OPTIONS.map((option) => {
+          const Icon = option.icon;
+          return (
+            <SegmentToggle key={option.value} value={option.value}>
+              <span className="inline-flex items-center justify-center gap-1.5">
+                <Icon className="size-3.5" aria-hidden="true" />
+                {option.label}
+              </span>
+            </SegmentToggle>
+          );
+        })}
+      </SegmentToggleGroup>
+    </div>
+  );
+}
+
+function SidebarMenuTab({
+  activeView,
+  theme,
+  onChat,
+  onVoice,
+  onSettings,
+  onCommand,
+  onTheme,
+  onLogout,
+}: Pick<
+  SidebarProps,
+  | "activeView"
+  | "theme"
+  | "onChat"
+  | "onVoice"
+  | "onSettings"
+  | "onCommand"
+  | "onTheme"
+  | "onLogout"
+>) {
+  const actions: Record<NavigationId, () => void> = {
+    chat: onChat,
+    voice: onVoice,
+    settings: onSettings,
+    commands: onCommand,
+  };
+
+  return (
+    <TabsPanel
+      value="menu"
+      className="mt-1 flex flex-col gap-1.5 overflow-y-auto overscroll-contain"
+    >
+      <nav aria-label={SIDEBAR_COPY.navAriaLabel} className="flex flex-col gap-0.5">
+        {NAVIGATION_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active =
+            (item.id === "chat" && activeView === "chat") ||
+            (item.id === "voice" && activeView === "voice");
+          return (
+            <NavButton
+              key={item.id}
+              label={item.label}
+              icon={<Icon className="size-5" aria-hidden="true" />}
+              active={active}
+              shortcut={item.shortcut}
+              onClick={actions[item.id]}
+            />
+          );
+        })}
+      </nav>
+
+      <SidebarThemeControl theme={theme} onTheme={onTheme} />
+      <Divider className="my-1" />
+
+      <Button
+        variant="ghost"
+        fullWidth
+        className="justify-start gap-3 rounded-xl px-3 text-sm"
+        onClick={() => void onLogout()}
+      >
+        <LOGOUT_ITEM.icon className="size-5" aria-hidden="true" />
+        {LOGOUT_ITEM.label}
+      </Button>
+    </TabsPanel>
+  );
+}
+
+function SidebarTasksTab({
+  tasks,
+  pinnedTaskId,
+  selectedStatuses,
+  onChangeStatuses,
+  onClearStatuses,
+  busy,
+  onPin,
+  onComplete,
+  onReopen,
+}: Pick<
+  SidebarProps,
+  | "tasks"
+  | "pinnedTaskId"
+  | "selectedStatuses"
+  | "onChangeStatuses"
+  | "onClearStatuses"
+  | "busy"
+  | "onPin"
+  | "onComplete"
+  | "onReopen"
+>) {
+  return (
+    <TabsPanel value="tasks" className="mt-0 flex min-h-0 flex-col gap-2.5">
+      <div className="flex shrink-0 items-center justify-between px-1">
+        <span className={SECTION_LABEL_CLASS}>{TASKS_COPY.section}</span>
+        <span className="font-mono text-[10px] text-muted-foreground">
+          [{formatCount(tasks.length)}]
+        </span>
+      </div>
+      <TasksPanel
+        tasks={tasks}
+        pinnedTaskId={pinnedTaskId}
+        selectedStatuses={selectedStatuses}
+        onChangeStatuses={onChangeStatuses}
+        onClearStatuses={onClearStatuses}
+        busy={busy}
+        onPin={onPin}
+        onComplete={onComplete}
+        onReopen={onReopen}
+      />
+    </TabsPanel>
+  );
+}
+
 /** Боковое меню (выезжает слева, основной экран сдвигается вправо). */
 export function Sidebar({
   open,
   statusText,
   statusActive,
   activeView,
+  tab,
+  onTabChange,
   theme,
   onChat,
   onVoice,
@@ -134,78 +280,52 @@ export function Sidebar({
 }: SidebarProps) {
   return (
     <aside
-      aria-label="Меню ассистента"
+      aria-label={SIDEBAR_COPY.ariaLabel}
       aria-hidden={!open}
       inert={!open}
-      className={`absolute inset-y-0 left-0 z-30 w-[min(84vw,340px)] ${
-        open ? "pointer-events-auto" : "pointer-events-none"
-      }`}
+      className={cn(
+        "absolute inset-y-0 left-0 z-30 w-[min(84vw,340px)]",
+        open ? "pointer-events-auto" : "pointer-events-none",
+      )}
     >
       <motion.div
         initial={false}
         animate={{ opacity: open ? 1 : 0, x: open ? 0 : -12 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
-        className="flex h-full min-h-0 flex-col pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))]"
+        className={SIDEBAR_PANEL_CLASS}
       >
-        <div className="flex items-center gap-3">
-          <img
-            src="/icons/icon-192.png"
-            alt=""
-            className="size-9 rounded-xl border border-border/70"
+        <SidebarHeader statusText={statusText} statusActive={statusActive} />
+
+        <Tabs
+          value={tab}
+          onValueChange={(next: string | null) => {
+            if (next === "menu" || next === "tasks") onTabChange(next);
+          }}
+          className="mt-5 flex min-h-0 flex-1 flex-col"
+        >
+          <TabsList aria-label={SIDEBAR_COPY.ariaLabel} className="shrink-0">
+            {SIDEBAR_TABS.map((item) => (
+              <TabsTab key={item.value} value={item.value}>
+                {item.label}
+                {item.value === "tasks"
+                  ? ` [${formatCount(tasks.length)}]`
+                  : ""}
+              </TabsTab>
+            ))}
+          </TabsList>
+
+          <SidebarMenuTab
+            activeView={activeView}
+            theme={theme}
+            onChat={onChat}
+            onVoice={onVoice}
+            onSettings={onSettings}
+            onCommand={onCommand}
+            onTheme={onTheme}
+            onLogout={onLogout}
           />
-          <div className="min-w-0">
-            <p className="text-xl font-semibold tracking-tight">Ассистент</p>
-            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className={`inline-block size-1.5 rounded-[1px] ${
-                  statusActive ? "animate-pulse bg-primary" : "bg-emerald-500"
-                }`}
-              />
-              <span className="truncate">{statusText}</span>
-            </div>
-          </div>
-        </div>
 
-        <nav aria-label="Основное меню" className="mt-5 flex flex-col gap-0.5">
-          <NavButton label="Диалог" icon={<ChatIcon />} active={activeView === "chat"} onClick={onChat} />
-          <NavButton label="Голос" icon={<MicIcon />} active={activeView === "voice"} onClick={onVoice} />
-          <NavButton label="Настройки" icon={<SlidersIcon />} onClick={onSettings} />
-          <NavButton label="Команды" icon={<CommandIcon />} shortcut="⌘K" onClick={onCommand} />
-          <div className="flex flex-col gap-2 px-3 py-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              Тема
-            </span>
-            <div className="flex rounded-lg border border-border/70 bg-card p-0.5" role="group" aria-label="Тема оформления">
-              {THEME_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={theme === option.value}
-                  onClick={() => onTheme(option.value)}
-                  className={`min-h-10 flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition ${
-                    theme === option.value
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </nav>
-
-        <div className="my-3 h-px shrink-0 bg-border/70" />
-
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-          <div className="flex items-center justify-between px-1">
-            <span className={SECTION_LABEL}>Задачи</span>
-            <span className="font-mono text-[10px] text-muted-foreground">
-              [{String(tasks.length).padStart(2, "0")}]
-            </span>
-          </div>
-          <TasksPanel
+          <SidebarTasksTab
             tasks={tasks}
             pinnedTaskId={pinnedTaskId}
             selectedStatuses={selectedStatuses}
@@ -216,18 +336,7 @@ export function Sidebar({
             onComplete={onComplete}
             onReopen={onReopen}
           />
-        </div>
-
-        <div className="mt-3 shrink-0 border-t border-border/70 pt-2">
-          <button
-            type="button"
-            onClick={() => void onLogout()}
-            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-          >
-            <LogoutIcon />
-            Выйти
-          </button>
-        </div>
+        </Tabs>
       </motion.div>
     </aside>
   );

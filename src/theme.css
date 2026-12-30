@@ -28,6 +28,12 @@
   --color-agent: #0b6e7f;
   --color-client: #111315;
   --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-success: #15803d;
+  --color-success-foreground: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-foreground: #ffffff;
+  --color-overlay: rgb(17 19 21 / 0.35);
   --color-active: #0b6e7f;
   --color-active-foreground: #ffffff;
   --color-active-ring: rgb(11 110 127 / 20%);
@@ -57,6 +63,12 @@
   --color-agent: #22d3ee;
   --color-client: #e6e8e6;
   --color-destructive: #f87171;
+  --color-destructive-foreground: #1f0909;
+  --color-success: #4ade80;
+  --color-success-foreground: #052e16;
+  --color-warning: #fbbf24;
+  --color-warning-foreground: #451a03;
+  --color-overlay: rgb(2 5 8 / 0.72);
   --color-active: #22d3ee;
   --color-active-foreground: #03272d;
   --color-active-ring: rgb(34 211 238 / 20%);
@@ -88,13 +100,12 @@
 }
 
 :root {
-  --ui-overlay: rgb(17 19 21 / 0.35);
+  --ui-overlay: var(--color-overlay);
   --sidebar-width: min(84vw, 340px);
   color-scheme: light;
 }
 
 .dark {
-  --ui-overlay: rgb(2 5 8 / 0.72);
   --ui-shadow: 0 24px 70px -24px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
@@ -157,7 +168,15 @@ body {
   transform: translate3d(var(--sidebar-width), 0, 0);
   border-top-left-radius: 24px;
   border-bottom-left-radius: 24px;
-  box-shadow: -18px 0 60px rgb(0 0 0 / 0.35);
+  box-shadow: -18px 0 60px var(--color-overlay);
+}
+
+.sidebar-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  cursor: default;
+  background: var(--color-overlay);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -247,49 +266,4 @@ svg {
     transparent 0.7px
   );
   background-size: 14px 14px;
-}
-
-::view-transition-old(.vt-panel-out),
-::view-transition-new(.vt-panel-in) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation-fill-mode: both;
-}
-
-::view-transition-old(.vt-panel-out) {
-  animation-name: vt-panel-out;
-}
-
-::view-transition-new(.vt-panel-in) {
-  animation-name: vt-panel-in;
-}
-
-@keyframes vt-panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(18px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes vt-panel-out {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateX(10px) scale(0.99);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
 }

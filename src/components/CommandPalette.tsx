@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import {
   Command,
   CommandEmpty,
@@ -9,19 +11,29 @@ import {
   CommandSeparator,
 } from "@ui-sdk/react/command";
 import {
-  Dialog,
-  DialogBackdrop,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
+  COMMAND_COPY,
+  COMMAND_GROUPS,
+  COMMAND_LOGOUT_ITEM,
+  type CommandId,
+} from "../config/commands";
+import type { ThemePreference } from "../config/navigation";
+import { cn } from "../lib/utils/cn";
+import {
+  COMMAND_GROUP_LABEL_CLASS,
+  COMMAND_ITEM_CLASS,
+  COMMAND_ITEM_DESTRUCTIVE_CLASS,
+  Modal,
+  ModalContent,
+  ModalDescription,
+  ModalTitle,
+} from "./ui";
 
 export interface CommandActions {
   onChat: () => void;
   onTasks: () => void;
   onOpenVoice: () => void;
   onOpenSettings: () => void;
-  onTheme: (theme: "light" | "dark" | "system") => void;
+  onTheme: (theme: ThemePreference) => void;
   onLogout: () => void | Promise<void>;
 }
 
@@ -31,132 +43,120 @@ interface CommandPaletteProps {
   actions: CommandActions;
 }
 
-const NAVIGATION_ITEMS = [
-  { value: "chat", label: "Перейти к чату" },
-  { value: "tasks", label: "Открыть задачи" },
-  { value: "voice", label: "Голосовой диалог" },
-  { value: "settings", label: "Настройки голоса", shortcut: "mod+," },
-];
+function executeCommand(value: string, actions: CommandActions): boolean {
+  switch (value as CommandId) {
+    case "chat":
+      actions.onChat();
+      return true;
+    case "tasks":
+      actions.onTasks();
+      return true;
+    case "voice":
+      actions.onOpenVoice();
+      return true;
+    case "settings":
+      actions.onOpenSettings();
+      return true;
+    case "theme-light":
+      actions.onTheme("light");
+      return true;
+    case "theme-dark":
+      actions.onTheme("dark");
+      return true;
+    case "theme-system":
+      actions.onTheme("system");
+      return true;
+    case "logout":
+      void actions.onLogout();
+      return true;
+    default:
+      return false;
+  }
+}
 
-const THEME_ITEMS = [
-  { value: "theme-light", label: "Тема: светлая" },
-  { value: "theme-dark", label: "Тема: тёмная" },
-  { value: "theme-system", label: "Тема: системная" },
-];
+function CommandSearchHeader() {
+  return (
+    <div className="flex items-center gap-2 border-b border-border px-3">
+      <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <CommandInput
+        aria-label={COMMAND_COPY.searchLabel}
+        placeholder={COMMAND_COPY.searchPlaceholder}
+        className="h-12 w-full border-0 bg-transparent px-0 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0 sm:text-sm"
+      />
+    </div>
+  );
+}
 
+function CommandGroupsList({
+  onAction,
+}: {
+  onAction: (value: string) => void;
+}) {
+  return (
+    <Command
+      autoHighlight
+      loop
+      onAction={onAction}
+      className="min-h-0 flex-1 border-0 bg-transparent p-0"
+    >
+      <CommandSearchHeader />
+      <CommandEmpty className="p-4 text-center text-sm text-muted-foreground">
+        {COMMAND_COPY.empty}
+      </CommandEmpty>
+      <CommandList className="max-h-80 overflow-y-auto p-1.5">
+        {COMMAND_GROUPS.map((group, groupIndex) => (
+          <Fragment key={group.id}>
+            {groupIndex > 0 ? <CommandSeparator className="my-1 h-px bg-border" /> : null}
+            <CommandGroup>
+              <CommandGroupLabel className={COMMAND_GROUP_LABEL_CLASS}>
+                {group.label}
+              </CommandGroupLabel>
+              {group.items.map((item) => (
+                <CommandItem
+                  key={item.id}
+                  value={item.id}
+                  shortcut={item.shortcut}
+                  className={COMMAND_ITEM_CLASS}
+                >
+                  <span>{item.label}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </Fragment>
+        ))}
+        <CommandSeparator className="my-1 h-px bg-border" />
+        <CommandGroup>
+          <CommandItem
+            value={COMMAND_LOGOUT_ITEM.id}
+            className={cn(COMMAND_ITEM_CLASS, COMMAND_ITEM_DESTRUCTIVE_CLASS)}
+          >
+            <span>{COMMAND_LOGOUT_ITEM.label}</span>
+          </CommandItem>
+        </CommandGroup>
+      </CommandList>
+      <div className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+        {COMMAND_COPY.hints}
+      </div>
+    </Command>
+  );
+}
+
+/** Командная палитра (⌘K / Ctrl+K) на UI SDK Command и общем Modal. */
 export function CommandPalette({ open, onOpenChange, actions }: CommandPaletteProps) {
   const run = (value: string) => {
     onOpenChange(false);
-    switch (value) {
-      case "chat":
-        actions.onChat();
-        break;
-      case "tasks":
-        actions.onTasks();
-        break;
-      case "voice":
-        actions.onOpenVoice();
-        break;
-      case "settings":
-        actions.onOpenSettings();
-        break;
-      case "theme-light":
-        actions.onTheme("light");
-        break;
-      case "theme-dark":
-        actions.onTheme("dark");
-        break;
-      case "theme-system":
-        actions.onTheme("system");
-        break;
-      case "logout":
-        void actions.onLogout();
-        break;
-      default:
-        break;
-    }
+    executeCommand(value, actions);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogBackdrop />
-      <DialogContent className="max-h-[calc(var(--app-height,100dvh)-2rem)] w-[min(32rem,calc(100%-2rem))] gap-0 overflow-hidden p-0">
-        <DialogTitle className="sr-only">Команды</DialogTitle>
-        <DialogDescription className="sr-only">
-          Быстрый переход по разделам и действия ассистента
-        </DialogDescription>
-        <Command autoHighlight loop onAction={run}>
-          <div className="flex items-center gap-2 border-b border-border px-3">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <CommandInput
-              aria-label="Поиск команд"
-              placeholder="Команда или действие…"
-              className="h-12 w-full border-0 bg-transparent px-0 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0 sm:text-sm"
-            />
-          </div>
-          <CommandEmpty className="p-4 text-center text-sm text-muted-foreground">
-            Ничего не найдено
-          </CommandEmpty>
-          <CommandList className="max-h-80 overflow-y-auto p-1.5">
-            <CommandGroup>
-              <CommandGroupLabel className="px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Навигация
-              </CommandGroupLabel>
-              {NAVIGATION_ITEMS.map((item) => (
-                <CommandItem
-                  key={item.value}
-                  value={item.value}
-                  shortcut={item.shortcut}
-                  className="flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 py-2 text-sm text-foreground data-highlighted:bg-secondary"
-                >
-                  <span>{item.label}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandSeparator className="my-1 h-px bg-border" />
-            <CommandGroup>
-              <CommandGroupLabel className="px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Оформление
-              </CommandGroupLabel>
-              {THEME_ITEMS.map((item) => (
-                <CommandItem
-                  key={item.value}
-                  value={item.value}
-                  className="flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 py-2 text-sm text-foreground data-highlighted:bg-secondary"
-                >
-                  <span>{item.label}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandSeparator className="my-1 h-px bg-border" />
-            <CommandGroup>
-              <CommandItem
-                value="logout"
-                className="flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 py-2 text-sm text-red-600 data-highlighted:bg-secondary dark:text-red-400"
-              >
-                <span>Выйти</span>
-              </CommandItem>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-        <div className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
-          ↑ ↓ — выбрать · Enter — выполнить · Esc — закрыть
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Modal open={open} onOpenChange={onOpenChange}>
+      <ModalContent size="command">
+        <ModalTitle className="sr-only">{COMMAND_COPY.title}</ModalTitle>
+        <ModalDescription className="sr-only">
+          {COMMAND_COPY.description}
+        </ModalDescription>
+        <CommandGroupsList onAction={run} />
+      </ModalContent>
+    </Modal>
   );
 }

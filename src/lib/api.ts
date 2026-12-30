@@ -1,6 +1,8 @@
 /** Тонкий типизированный клиент HTTP API бэкенда (cookie-сессия, без токенов в JS). */
 
-const JSON_HEADERS = { "Content-Type": "application/json" } as const;
+import { API_JSON_HEADERS } from "../config/api";
+
+const JSON_HEADERS = API_JSON_HEADERS;
 
 export class ApiError extends Error {
   readonly status: number;
