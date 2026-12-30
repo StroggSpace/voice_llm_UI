@@ -1,22 +1,19 @@
 import type { FormEvent } from "react";
-import { SETTINGS_COPY, SETTINGS_LIMITS } from "../config/settings";
-import { useSettingsController } from "../hooks/useSettingsController";
+import { SETTINGS_COPY, SETTINGS_LIMITS } from "../../config/settings";
+import { useSettingsController } from "../../hooks/useSettingsController";
 import {
   Button,
+  Card,
   Field,
   FieldDescription,
   FieldLabel,
   Input,
-  Modal,
-  ModalContent,
-  ModalHeader,
+  Screen,
+  ScreenBody,
+  SectionLabel,
   Select,
   Spinner,
-} from "./ui";
-
-interface SettingsDialogProps {
-  onClose: () => void;
-}
+} from "../ui";
 
 type SettingsController = ReturnType<typeof useSettingsController>;
 
@@ -52,13 +49,7 @@ function SettingsErrorNote({ message }: { message: string | null }) {
   );
 }
 
-function SettingsForm({
-  controller,
-  onClose,
-}: {
-  controller: SettingsController;
-  onClose: () => void;
-}) {
+function SettingsForm({ controller }: { controller: SettingsController }) {
   const {
     data,
     form,
@@ -130,43 +121,44 @@ function SettingsForm({
         >
           {resetting ? SETTINGS_COPY.resetting : SETTINGS_COPY.reset}
         </Button>
-        <div className="ml-auto flex items-center gap-2">
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            {SETTINGS_COPY.close}
-          </Button>
-          <Button type="submit" variant="primary" disabled={busy} loading={saving}>
-            {saving ? SETTINGS_COPY.saving : SETTINGS_COPY.save}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={busy}
+          loading={saving}
+          className="ml-auto"
+        >
+          {saving ? SETTINGS_COPY.saving : SETTINGS_COPY.save}
+        </Button>
       </div>
     </form>
   );
 }
 
-/** Модальное окно runtime-настроек голоса (голос Silero, VAD, idle timeout). */
-export function SettingsDialog({ onClose }: SettingsDialogProps) {
+function SettingsContent({ controller }: { controller: SettingsController }) {
+  if (controller.loading) return <SettingsLoading />;
+  return <SettingsForm controller={controller} />;
+}
+
+/** Страница настроек голоса (голос Silero, VAD, idle timeout). */
+export function SettingsPage() {
   const controller = useSettingsController();
 
   return (
-    <Modal
-      open
-      onOpenChange={(next: boolean) => {
-        if (!next) onClose();
-      }}
-    >
-      <ModalContent size="md" className="gap-4">
-        <ModalHeader
-          eyebrow={SETTINGS_COPY.eyebrow}
-          title={SETTINGS_COPY.title}
-          description={SETTINGS_COPY.description}
-          closeLabel={SETTINGS_COPY.closeAria}
-        />
-        {controller.loading ? (
-          <SettingsLoading />
-        ) : (
-          <SettingsForm controller={controller} onClose={onClose} />
-        )}
-      </ModalContent>
-    </Modal>
+    <Screen>
+      <ScreenBody className="max-w-xl overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+        <div className="flex flex-col gap-1">
+          <SectionLabel>{SETTINGS_COPY.eyebrow}</SectionLabel>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight">
+            {SETTINGS_COPY.title}
+          </h2>
+          <p className="text-sm text-muted-foreground">{SETTINGS_COPY.description}</p>
+        </div>
+
+        <Card padding="md" className="mt-5">
+          <SettingsContent controller={controller} />
+        </Card>
+      </ScreenBody>
+    </Screen>
   );
 }

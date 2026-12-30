@@ -11,7 +11,7 @@ export interface WorkspaceStatus {
 /** Вычислить статус шапки/меню из состояния чата и голоса. */
 export function getWorkspaceStatus(
   chat: ChatData | null,
-  voiceOpen: boolean,
+  voiceActive: boolean,
   copy: {
     loading: string;
     pendingForm: string;
@@ -36,7 +36,7 @@ export function getWorkspaceStatus(
   if (chat.running) {
     return { text: copy.running, active: true, pendingCount };
   }
-  if (voiceOpen) {
+  if (voiceActive) {
     return { text: copy.voice, active: true, pendingCount };
   }
   return { text: copy.online, active: false, pendingCount };

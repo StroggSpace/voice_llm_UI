@@ -19,7 +19,7 @@ export function LoadingState({
       className={cn("flex flex-1 items-center justify-center gap-3 p-6", className)}
     >
       <Spinner size="lg" />
-      <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+      <span className="font-mono text-xs uppercase tracking-status text-muted-foreground">
         {label}
       </span>
     </div>

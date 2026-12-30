@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { QueueListIcon } from "@heroicons/react/24/outline";
+import { LIST_ITEM_VARIANTS, MOTION_TRANSITIONS } from "../../config/motion";
 import { TASK_STATUS_FILTERS, TASK_STATUS_META, TASKS_COPY } from "../../config/tasks";
 import type { TaskInfo, TaskStatus } from "../../lib/api";
 import { cn } from "../../lib/utils/cn";
@@ -71,6 +72,38 @@ function TaskEmpty({ filtered }: { filtered: boolean }) {
   );
 }
 
+function TaskCompletionButton({
+  task,
+  busy,
+  onComplete,
+  onReopen,
+}: Pick<TasksPanelProps, "busy" | "onComplete" | "onReopen"> & { task: TaskInfo }) {
+  if (task.completed) {
+    return (
+      <Button
+        variant="secondary"
+        size="sm"
+        className={COMPACT_ACTION_BUTTON_CLASS}
+        disabled={busy}
+        onClick={() => onReopen(task.id)}
+      >
+        {TASKS_COPY.reopen}
+      </Button>
+    );
+  }
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className={COMPACT_ACTION_BUTTON_CLASS}
+      disabled={busy}
+      onClick={() => onComplete(task.id)}
+    >
+      {TASKS_COPY.complete}
+    </Button>
+  );
+}
+
 function TaskActions({
   task,
   isPinned,
@@ -93,28 +126,22 @@ function TaskActions({
       >
         {isPinned ? TASKS_COPY.opened : TASKS_COPY.open}
       </Button>
-      {task.completed ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          className={COMPACT_ACTION_BUTTON_CLASS}
-          disabled={busy}
-          onClick={() => onReopen(task.id)}
-        >
-          {TASKS_COPY.reopen}
-        </Button>
-      ) : (
-        <Button
-          variant="secondary"
-          size="sm"
-          className={COMPACT_ACTION_BUTTON_CLASS}
-          disabled={busy}
-          onClick={() => onComplete(task.id)}
-        >
-          {TASKS_COPY.complete}
-        </Button>
-      )}
+      <TaskCompletionButton
+        task={task}
+        busy={busy}
+        onComplete={onComplete}
+        onReopen={onReopen}
+      />
     </div>
+  );
+}
+
+function PinnedMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-primary"
+    />
   );
 }
 
@@ -133,9 +160,10 @@ function TaskCard({
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
+      variants={LIST_ITEM_VARIANTS}
+      initial="hidden"
+      animate="visible"
+      transition={MOTION_TRANSITIONS.layout}
       className={cn(
         SURFACE_BASE,
         isPinned ? SURFACE_VARIANTS.accent : SURFACE_VARIANTS.subtle,
@@ -143,25 +171,20 @@ function TaskCard({
         "relative flex flex-col gap-1.5 rounded-xl",
       )}
     >
-      {isPinned ? (
-        <span
-          aria-hidden="true"
-          className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-primary"
-        />
-      ) : null}
+      {isPinned ? <PinnedMark /> : null}
       <div className="flex items-start justify-between gap-2">
         <Button
           variant="bare"
           size="bare"
           onClick={() => onPin(task.id)}
           disabled={busy}
-          className="min-w-0 flex-1 whitespace-normal break-words text-sm font-medium leading-snug"
+          className="min-w-0 flex-1 justify-start whitespace-normal break-words text-sm font-medium leading-snug"
         >
           {task.title}
         </Button>
         <Badge tone={meta.tone}>{meta.label}</Badge>
       </div>
-      <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 font-mono text-2xs text-muted-foreground">
         <span>{formatTimestamp(task.updated ?? task.created)}</span>
         {isPinned ? (
           <span className="inline-flex items-center gap-1 text-primary">
@@ -212,7 +235,7 @@ function TaskList({
   );
 }
 
-/** Список задач-сессий executor для бокового меню. */
+/** Список задач-сессий executor: фильтры по статусам и карточки задач. */
 export function TasksPanel({
   tasks,
   pinnedTaskId,

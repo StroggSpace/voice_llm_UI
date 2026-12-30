@@ -1,69 +1,70 @@
 import { useCallback, useEffect, useState } from "react";
-import { HOTKEYS, type SidebarTab } from "../config/navigation";
-import { clearShortcutParams, readInitialShortcut } from "../lib/utils/url";
+import { HOTKEYS, type AppPage } from "../config/navigation";
+import {
+  clearShortcutParams,
+  readInitialShortcut,
+  type ShortcutParams,
+} from "../lib/utils/url";
 
-/** Навигационное состояние рабочего пространства: меню, голос, задача, модалки, ⌘K. */
+function getInitialPage(shortcut: ShortcutParams): AppPage {
+  if (shortcut.voice) return "voice";
+  if (shortcut.tasks) return "tasks";
+  if (shortcut.settings) return "settings";
+  return "chat";
+}
+
+/** Навигация рабочего пространства: активная страница, мобильное меню, задача, ⌘,. */
 export function useAssistantNavigation() {
   const [shortcut] = useState(readInitialShortcut);
-  const [sidebarOpen, setSidebarOpen] = useState(shortcut.tasks);
-  const [sidebarTab, setSidebarTab] = useState<SidebarTab>(
-    shortcut.tasks ? "tasks" : "menu",
-  );
-  const [settingsOpen, setSettingsOpen] = useState(shortcut.settings);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [voiceOpen, setVoiceOpen] = useState(shortcut.voice);
+  const [page, setPage] = useState<AppPage>(() => getInitialPage(shortcut));
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [taskViewOpen, setTaskViewOpen] = useState(false);
 
   useEffect(() => {
     clearShortcutParams();
   }, []);
 
+  const openPage = useCallback((next: AppPage) => {
+    setPage(next);
+    setSidebarOpen(false);
+    if (next !== "tasks") setTaskViewOpen(false);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const modifier = event.metaKey || event.ctrlKey;
-      if (modifier && event.key.toLowerCase() === HOTKEYS.commandPalette) {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-        return;
-      }
       if (modifier && event.key === HOTKEYS.settings) {
         event.preventDefault();
+        setPage("settings");
         setSidebarOpen(false);
-        setSettingsOpen(true);
+        return;
+      }
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const openSidebar = useCallback((tab: SidebarTab = "menu") => {
-    setSidebarTab(tab);
-    setSidebarOpen(true);
-  }, []);
+  const openSidebar = useCallback(() => setSidebarOpen(true), []);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const toggleSidebarCollapsed = useCallback(
+    () => setSidebarCollapsed((collapsed) => !collapsed),
+    [],
+  );
 
-  const openChat = useCallback(() => {
-    setSidebarOpen(false);
+  const openChat = useCallback(() => openPage("chat"), [openPage]);
+  const openVoice = useCallback(() => openPage("voice"), [openPage]);
+  const openTasks = useCallback(() => {
     setTaskViewOpen(false);
-    setVoiceOpen(false);
-  }, []);
-
-  const openVoice = useCallback(() => {
-    setSidebarOpen(false);
-    setVoiceOpen(true);
-  }, []);
-
-  const openSettings = useCallback(() => {
-    setSidebarOpen(false);
-    setSettingsOpen(true);
-  }, []);
-
-  const openCommand = useCallback(() => {
-    setSidebarOpen(false);
-    setPaletteOpen(true);
-  }, []);
+    openPage("tasks");
+  }, [openPage]);
+  const openSettings = useCallback(() => openPage("settings"), [openPage]);
 
   const openTaskView = useCallback(() => {
+    setPage("tasks");
     setTaskViewOpen(true);
     setSidebarOpen(false);
   }, []);
@@ -71,23 +72,18 @@ export function useAssistantNavigation() {
   const closeTaskView = useCallback(() => setTaskViewOpen(false), []);
 
   return {
+    page,
     sidebarOpen,
-    sidebarTab,
-    setSidebarTab,
-    settingsOpen,
-    paletteOpen,
-    voiceOpen,
+    sidebarCollapsed,
     taskViewOpen,
-    setSidebarOpen,
-    setSettingsOpen,
-    setPaletteOpen,
-    setVoiceOpen,
     openSidebar,
     closeSidebar,
+    toggleSidebarCollapsed,
+    openPage,
     openChat,
     openVoice,
+    openTasks,
     openSettings,
-    openCommand,
     openTaskView,
     closeTaskView,
   };

@@ -1,33 +1,35 @@
 import {
   ArrowRightOnRectangleIcon,
   ChatBubbleLeftRightIcon,
-  CommandLineIcon,
   Cog6ToothIcon,
   ComputerDesktopIcon,
   MicrophoneIcon,
   MoonIcon,
+  QueueListIcon,
   SunIcon,
 } from "@heroicons/react/24/outline";
 import type { IconComponent } from "./types";
 
-export type NavigationId = "chat" | "voice" | "settings" | "commands";
+export type AppPage = "chat" | "voice" | "tasks" | "settings";
 export type ThemePreference = "light" | "dark" | "system";
-export type WorkspaceView = "chat" | "task" | "voice";
-export type SidebarTab = "menu" | "tasks";
 
 export interface NavigationItem {
-  id: NavigationId;
+  id: AppPage;
   label: string;
+  title: string;
   icon: IconComponent;
-  shortcut?: string;
 }
 
 export const NAVIGATION_ITEMS: NavigationItem[] = [
-  { id: "chat", label: "Диалог", icon: ChatBubbleLeftRightIcon },
-  { id: "voice", label: "Голос", icon: MicrophoneIcon },
-  { id: "settings", label: "Настройки", icon: Cog6ToothIcon },
-  { id: "commands", label: "Команды", icon: CommandLineIcon, shortcut: "⌘K" },
+  { id: "chat", label: "Чат", title: "Чат", icon: ChatBubbleLeftRightIcon },
+  { id: "voice", label: "Голос", title: "Голос", icon: MicrophoneIcon },
+  { id: "tasks", label: "Задачи", title: "Задачи", icon: QueueListIcon },
+  { id: "settings", label: "Настройки", title: "Настройки", icon: Cog6ToothIcon },
 ];
+
+export function getPageTitle(page: AppPage): string {
+  return NAVIGATION_ITEMS.find((item) => item.id === page)?.title ?? "";
+}
 
 export interface ThemeOption {
   value: ThemePreference;
@@ -43,7 +45,6 @@ export const THEME_OPTIONS: ThemeOption[] = [
 ];
 
 export const HOTKEYS = {
-  commandPalette: "k",
   settings: ",",
 } as const;
 
@@ -55,14 +56,7 @@ export const LOGOUT_ITEM = {
 export const SIDEBAR_COPY = {
   ariaLabel: "Меню ассистента",
   navAriaLabel: "Основное меню",
-  themeLabel: "Тема",
-  themeAriaLabel: "Тема оформления",
-  menuTab: "Разделы",
-  tasksTab: "Задачи",
   close: "Закрыть меню",
+  collapse: "Свернуть меню",
+  expand: "Развернуть меню",
 } as const;
-
-export const SIDEBAR_TABS: { value: SidebarTab; label: string }[] = [
-  { value: "menu", label: SIDEBAR_COPY.menuTab },
-  { value: "tasks", label: SIDEBAR_COPY.tasksTab },
-];

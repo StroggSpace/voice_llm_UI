@@ -26,9 +26,7 @@ export const WORKSPACE_COPY = {
   sessionErrorDefault: "Неизвестная ошибка",
   offlineError: "Нет связи с сервером. Проверьте подключение к сети.",
   menuOpen: "Открыть меню",
-  menuClose: "Закрыть меню",
   menuTitle: "Меню",
-  settingsTitle: "Настройки",
   status: {
     loading: "Загрузка…",
     pendingForm: "Нужен ответ на вопрос",

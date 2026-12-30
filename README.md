@@ -17,13 +17,18 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
 Чек-лист и самопроверка — `docs/PWA_MOBILE_CHECKLIST.md`.
 
-После входа открывается полноэкранный экран диалога: лента сообщений по центру, композер
-с кнопкой голоса, кнопка бургера слева и компактная панель настроек/темы справа. Бургер
-сдвигает рабочее пространство вправо с закруглением и открывает боковое меню: разделы
-(Диалог, Голос, Настройки, Команды), переключатель темы, список задач с активной задачей
-и выход. Выбор задачи открывает экран активной задачи с морфинг-переходом. Кнопка голоса
-плавно разворачивает из центра полноэкранный ASCII ORB с состояниями и управлением
-сессией; закрытие возвращает диалог. Командная палитра — `⌘K` / `Ctrl+K`.
+Диалогов, модалок и командной палитры нет: всё работает как страницы в одном окне.
+Подложка (фон + сайдбар) — единый тёмный композит, окно страницы — отдельная более
+светлая скруглённая поверхность с собственной компактной шапкой (кнопка меню/сворачивания
+и название страницы). Сайдбар: сверху лого + название приложения со статусом, ниже
+пункты «Чат», «Голос», «Задачи», «Настройки», внизу две круглые кнопки — переключение
+темы по клику (светлая → тёмная → системная) и выход. На десктопе сайдбар сворачивается
+в иконочный рейл кнопкой в шапке окна. На мобильном окно лежит с отступами от краёв;
+кнопка меню открывает сайдбар, окно при этом сдвигается вправо, оставляя видимой
+небольшую полосу (размер кнопки с отступом). Чат — только текстовый композер на всю
+ширину окна (микрофон не дублируется, голос — отдельная страница в сайдбаре).
+Страница задач показывает список с фильтрами, выбор задачи открывает экран активной
+задачи. Голос — отдельная страница с ASCII ORB, состояниями и управлением сессией.
 
 Свой код — тонкий слой: экран входа, композиция рабочего пространства, CSS-токены темы,
 PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, состояние соединения, аудио, визуализатор,
@@ -38,15 +43,16 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
   и сетевых запросов в рантайме нет.
 - Тема — один файл `src/theme.css` с CSS-переменными Voice UI Kit и UI SDK (`--ui-*`
   маппятся на наши `--color-*`); `@ui-sdk/core/layer.css` и `web.css` подключены в `theme.css`.
-  Переключатель — `ThemeMenu` и команды темы в палитре.
+  Переключатель — круглая кнопка `ThemeCycleButton` (хук `useThemeCycle`) в сайдбаре и на входе.
 - Собственный UI-кит `src/components/ui` — единственный слой визуальных компонентов:
   `Button`/`IconButton`, `Card`, `Badge`/`StatusDot`, `Field`/`Input`/`Textarea`,
-  `Select`, `Toggle`, `Tabs`, `Modal`, `Menu`, `EmptyState`, `LoadingState`/`ErrorState`,
+  `Select`, `Toggle`, `Menu`, `EmptyState`, `LoadingState`/`ErrorState`,
   `Spinner`, `SectionLabel`/`Divider`. Все варианты и размеры — в `ui/presets.ts` на
   CSS-токенах; бизнес-компоненты не собирают классы кнопок/полей вручную.
-- UI SDK используется как слой поведений: `Dialog`/`Field`/`Select`/`Input` в модалках,
-  `ToggleGroup` в фильтрах и теме, `Tabs` в боковом меню, `Menu` в выборе темы,
-  `Command` в палитре, `Button`/`Textarea` в композере.
+  Произвольные значения Tailwind не используются — доп. ступени шрифта, tracking,
+  радиусы и safe-area утилиты описаны в `theme.css` (`@theme` / `@utility`).
+- UI SDK используется как слой поведений: `Field`/`Select`/`Input` в настройках,
+  `ToggleGroup` в фильтрах задач, `Button`/`Textarea` в композере и навигации.
 - Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
   `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,
   `useChatAutoScroll`, `useSettingsController`, `useVoiceSession`, `useOrbSignal`,
@@ -56,9 +62,9 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
   PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с
   Motion-анимацией; офлайн и доступное обновление — persistent-уведомления,
   остальные — временные с действиями («Повторить», «Открыть», «Обновить»).
-- Motion: появление сообщений и карточек, морфинг диалога и активной задачи,
-  появление ASCII ORB из центра, слайд рабочего пространства за боковым меню,
-  `MotionConfig reducedMotion="user"`.
+- Motion: все пресеты (переходы, variants страниц, шторки, уведомлений, орба)
+  собраны в `src/config/motion.ts`; появление сообщений и карточек, смена страниц
+  и активной задачи, слайд мобильной шторки, `MotionConfig reducedMotion="user"`.
 - Голосовой режим использует **ASCII ORB** на WebGL2 (`AsciiOrb`): шейдер с атласом
   глифов Geist Mono, состояниями `idle/connecting/listening/thinking/speaking/error`,
   реакцией на `ClientUserAudioLevel`/`ClientBotAudioLevel`; пауза вне экрана, DPR ≤ 2,
@@ -133,7 +139,7 @@ src/main.tsx               шрифты, токены, ThemeProvider, StrictMode
 src/App.tsx                авторизация, lazy-загрузка рабочего пространства
 src/lib/api.ts             типизированные fetch-обёртки всего HTTP API бэкенда
 src/config/               константы, тексты, пресеты и настройки по домену
-                           (app, navigation, commands, chat, tasks, forms, settings,
+                           (app, navigation, motion, chat, tasks, forms, settings,
                            voice, ascii, orb, notifications, viewport, auth)
 src/hooks/                хуки логики: auth, данные/действия/навигация workspace,
                            композер, формы, автоскролл, настройки, голос, PWA
@@ -141,22 +147,21 @@ src/lib/utils/            чистые утилиты: cn, errors, format, forms
                            audio, url, workspace (без дублей)
 src/lib/notifications.ts  стор единого центра уведомлений
 src/components/ui/        полный UI-кит: presets.ts + Button, IconButton, Card, Badge,
-                           Field, Input, Select, Toggle, Tabs, Modal, Menu, EmptyState,
+                           Field, Input, Select, Toggle, EmptyState,
                            StateView, Spinner, SectionLabel, index
-src/components/layout/    AppShell (сдвиг workspace + scrim), WorkspaceHeader
+src/components/layout/    AppShell (сайдбар, окно с шапкой и заголовком, push-меню)
 src/components/LoginScreen.tsx   вход по коду (хук useLoginForm + UI-кит)
-src/components/AssistantApp.tsx  рабочее пространство: шапка, бургер, диалог/задача,
-                                 полноэкранный голос, палитра, настройки, опрос
-src/components/Sidebar.tsx      боковое меню: Tabs «Разделы/Задачи», тема, задачи, выход
+src/components/AssistantApp.tsx  рабочее пространство: сайдбар, переключение страниц
+                                 (Motion), опрос данных
+src/components/Sidebar.tsx      лого/название, меню страниц, тема и выход (свёртка в рейл)
+src/components/ThemeCycleButton.tsx  круглая кнопка циклической смены темы
 src/components/NotificationCenter.tsx  стек уведомлений (Motion, PWA/сеть/сервис/задачи)
-src/components/voice/VoiceControl.tsx  голосовой режим (PipecatAppBase + useVoiceSession)
-src/components/voice/VoiceMode.tsx     микрокомпоненты сцены: ORB, статус, транскрипт, контролы
+src/components/pages/            ChatPage, VoicePage, TasksPage, SettingsPage
+src/components/voice/VoiceMode.tsx     сцена голоса: ORB, статус, транскрипт, контролы
 src/components/voice/AsciiOrb.tsx      WebGL2 ASCII-орб (шейдеры в config/orb.ts)
-src/components/chat/             ChatPanel, ChatMessageList, AsciiReveal, FormCard,
-                                 FormFieldControl, PermissionCard, TasksPanel, ActiveTaskView
-src/components/CommandPalette.tsx      командная палитра (UI SDK Command + общий Modal)
-src/components/SettingsDialog.tsx модалка настроек голоса (useSettingsController + UI-кит)
-src/components/ThemeMenu.tsx     выбор темы (UI SDK Menu + пресеты UI-кита)
+src/components/chat/             ChatMessageList, AsciiReveal, FormCard,
+                                 FormFieldControl, PermissionCard
+src/components/tasks/            TasksPanel, ActiveTaskView
 src/components/PwaStatus.tsx     мост сети/PWA/обновлений в NotificationCenter
 public/splash/                  iOS apple-touch-startup-image (светлая/тёмная тема)
 public/screenshots/             screenshots для manifest install UI

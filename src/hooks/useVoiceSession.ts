@@ -14,18 +14,16 @@ interface UseVoiceSessionOptions {
   handleConnect?: () => void | Promise<void>;
   handleDisconnect?: () => void | Promise<void>;
   error: string | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onLeave: () => void;
 }
 
-/** Жизненный цикл голосовой сессии: подключение, устройства, wake lock, ORB и закрытие. */
+/** Жизненный цикл голосовой страницы: подключение, устройства, wake lock, ORB и выход. */
 export function useVoiceSession({
   client,
   handleConnect,
   handleDisconnect,
   error,
-  open,
-  onOpenChange,
+  onLeave,
 }: UseVoiceSessionOptions) {
   const { isConnected, isConnecting } = usePipecatConnectionState();
   const { messages } = usePipecatConversation();
@@ -34,6 +32,8 @@ export function useVoiceSession({
   const shownError = error ?? localError;
   const orb = useOrbSignal(Boolean(shownError));
   useWakeLock(isConnected);
+
+  useEffect(() => () => setAudioSessionType("auto"), []);
 
   const connect = useCallback(async () => {
     setLocalError(null);
@@ -61,20 +61,12 @@ export function useVoiceSession({
     setAudioSessionType("auto");
   }, [handleDisconnect]);
 
-  useEffect(() => {
-    if (open) return;
-    if (isConnected || isConnecting) {
-      setAudioSessionType("auto");
-      void handleDisconnect?.();
-    }
-  }, [open, isConnected, isConnecting, handleDisconnect]);
-
   const handleClose = useCallback(async () => {
     if (isConnected || isConnecting) {
       await disconnect();
     }
-    onOpenChange(false);
-  }, [isConnected, isConnecting, disconnect, onOpenChange]);
+    onLeave();
+  }, [isConnected, isConnecting, disconnect, onLeave]);
 
   return {
     isConnected,

@@ -1,10 +1,15 @@
 import { Conversation, UserAudioControl } from "@pipecat-ai/voice-ui-kit";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { MicrophoneIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import {
+  CONTROLS_VARIANTS,
+  ORB_VARIANTS,
+  STATUS_VARIANTS,
+} from "../../config/motion";
 import { ORB_STATE_LABELS, VOICE_COPY } from "../../config/voice";
 import type { useVoiceSession } from "../../hooks/useVoiceSession";
 import { getOrbHint } from "../../lib/utils/workspace";
-import { Button, IconButton, Spinner } from "../ui";
+import { Button, IconButton, Screen, Spinner } from "../ui";
 import { AsciiOrb } from "./AsciiOrb";
 
 type VoiceSession = ReturnType<typeof useVoiceSession>;
@@ -21,11 +26,10 @@ function VoiceBackdrop() {
 function VoiceOrbVisual({ session }: { session: VoiceSession }) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.55 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.55 }}
-      transition={{ type: "spring", visualDuration: 0.45, bounce: 0.12 }}
-      className="relative aspect-square w-[min(68vw,360px)] max-w-full shrink-0"
+      variants={ORB_VARIANTS}
+      initial="hidden"
+      animate="visible"
+      className="relative aspect-square w-orb max-w-full shrink-0"
     >
       <div className="blueprint-dots pointer-events-none absolute inset-4 rounded-full opacity-40" />
       <AsciiOrb
@@ -42,13 +46,12 @@ function VoiceStatus({ session }: { session: VoiceSession }) {
   const hint = getOrbHint(session.orb.state, Boolean(session.shownError));
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ delay: 0.08, duration: 0.24 }}
+      variants={STATUS_VARIANTS}
+      initial="hidden"
+      animate="visible"
       className="flex shrink-0 flex-col items-center gap-1 text-center"
     >
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-foreground">
+      <p className="font-mono text-xs uppercase tracking-orb text-foreground">
         {ORB_STATE_LABELS[session.orb.state]}
       </p>
       <p className="text-xs text-muted-foreground">{hint}</p>
@@ -96,7 +99,7 @@ function VoiceErrorBanner({ session }: { session: VoiceSession }) {
 
 function VoiceConnectingIndicator() {
   return (
-    <span className="inline-flex h-12 items-center gap-2 rounded-full border border-border/80 bg-card px-5 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+    <span className="inline-flex h-12 items-center gap-2 rounded-full border border-border/80 bg-card px-5 font-mono text-xs uppercase tracking-label text-muted-foreground">
       <Spinner size="sm" />
       {VOICE_COPY.connecting}
     </span>
@@ -117,29 +120,42 @@ function VoiceConnectButton({ onConnect }: { onConnect: () => Promise<void> }) {
   );
 }
 
+function VoiceControlState({ session }: { session: VoiceSession }) {
+  if (session.isConnected) return <UserAudioControl size="lg" />;
+  if (session.isConnecting) return <VoiceConnectingIndicator />;
+  return <VoiceConnectButton onConnect={session.connect} />;
+}
+
+function CloseVoiceButton({
+  active,
+  onClose,
+}: {
+  active: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <IconButton
+      label={active ? VOICE_COPY.closeConnected : VOICE_COPY.closeIdle}
+      title={active ? VOICE_COPY.closeTitleConnected : VOICE_COPY.closeTitleIdle}
+      icon={<XMarkIcon className="size-5" aria-hidden="true" />}
+      variant="secondary"
+      size="iconLg"
+      onClick={onClose}
+    />
+  );
+}
+
 function VoiceControls({ session }: { session: VoiceSession }) {
   const active = session.isConnected || session.isConnecting;
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 16 }}
-      transition={{ delay: 0.1, duration: 0.26, ease: "easeOut" }}
-      className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-2"
+      variants={CONTROLS_VARIANTS}
+      initial="hidden"
+      animate="visible"
+      className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-safe-voice pt-2"
     >
-      {session.isConnected ? <UserAudioControl size="lg" /> : null}
-      {!session.isConnected && !session.isConnecting ? (
-        <VoiceConnectButton onConnect={session.connect} />
-      ) : null}
-      {session.isConnecting ? <VoiceConnectingIndicator /> : null}
-      <IconButton
-        label={active ? VOICE_COPY.closeConnected : VOICE_COPY.closeIdle}
-        title={active ? VOICE_COPY.closeTitleConnected : VOICE_COPY.closeTitleIdle}
-        icon={<XMarkIcon className="size-5" aria-hidden="true" />}
-        variant="secondary"
-        size="iconLg"
-        onClick={() => void session.handleClose()}
-      />
+      <VoiceControlState session={session} />
+      <CloseVoiceButton active={active} onClose={() => void session.handleClose()} />
     </motion.div>
   );
 }
@@ -159,41 +175,26 @@ function VoiceStage({ session }: { session: VoiceSession }) {
   );
 }
 
+/** Голосовая страница: ASCII-орб, транскрипт и управление сессией Pipecat. */
 export function VoiceMode({ session }: { session: VoiceSession }) {
   return (
-    <motion.div
-      key="voice-mode"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
-      className="absolute inset-0 z-30 flex flex-col overflow-hidden bg-background"
-      role="dialog"
-      aria-modal="true"
-      aria-label={VOICE_COPY.title}
-    >
+    <Screen aria-label={VOICE_COPY.title} className="relative overflow-hidden bg-background">
       <VoiceStage session={session} />
-    </motion.div>
+    </Screen>
   );
 }
 
-export function VoiceLoading({ open }: { open: boolean }) {
+/** Заглушка, пока Pipecat-клиент инициализирует транспорт. */
+export function VoiceLoading() {
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div
-          key="voice-loading"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="absolute inset-0 z-30 flex items-center justify-center gap-3 bg-background"
-        >
-          <Spinner size="lg" />
-          <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            {VOICE_COPY.loading}
-          </span>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    <div
+      role="status"
+      className="flex flex-1 items-center justify-center gap-3 bg-background"
+    >
+      <Spinner size="lg" />
+      <span className="font-mono text-xs uppercase tracking-orb text-muted-foreground">
+        {VOICE_COPY.loading}
+      </span>
+    </div>
   );
 }

@@ -1,54 +1,33 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useTheme } from "@pipecat-ai/voice-ui-kit";
 import { AnimatePresence, motion } from "motion/react";
 import { WORKSPACE_COPY } from "../config/app";
+import type { AppPage } from "../config/navigation";
+import { PAGE_VARIANTS } from "../config/motion";
 import { NOTIFICATION_COPY, NOTIFICATION_KEYS } from "../config/notifications";
 import { TASKS_COPY } from "../config/tasks";
-import type { ThemePreference, WorkspaceView } from "../config/navigation";
 import { useAssistantActions } from "../hooks/useAssistantActions";
 import { useAssistantData } from "../hooks/useAssistantData";
 import { useAssistantNavigation } from "../hooks/useAssistantNavigation";
-import type { ChatData, TaskInfo } from "../lib/api";
+import type { ChatData } from "../lib/api";
 import { notify } from "../lib/notifications";
 import { getWorkspaceStatus } from "../lib/utils/workspace";
-import { ActiveTaskView } from "./chat/ActiveTaskView";
-import { ChatPanel } from "./chat/ChatPanel";
-import { CommandPalette } from "./CommandPalette";
 import { AppShell } from "./layout/AppShell";
-import { WorkspaceHeader } from "./layout/WorkspaceHeader";
-import { SettingsDialog } from "./SettingsDialog";
+import { ChatPage } from "./pages/ChatPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { TasksPage } from "./pages/TasksPage";
+import { VoicePage } from "./pages/VoicePage";
 import { Sidebar } from "./Sidebar";
 import { ErrorState, LoadingState } from "./ui";
-import { VoiceControl } from "./voice/VoiceControl";
+
+type DataState = ReturnType<typeof useAssistantData>;
+type ActionsState = ReturnType<typeof useAssistantActions>;
+type NavigationState = ReturnType<typeof useAssistantNavigation>;
 
 interface AssistantAppProps {
   onLogout: () => void | Promise<void>;
 }
 
-interface WorkspaceBodyProps {
-  chat: ChatData | null;
-  loading: boolean;
-  refresh: () => Promise<void>;
-  pinnedTask: TaskInfo | null;
-  showTaskView: boolean;
-  voiceOpen: boolean;
-  busy: boolean;
-  busyAction: string | null;
-  onSend: (text: string) => Promise<boolean>;
-  onReplyForm: (formId: string, answer: Record<string, unknown>) => Promise<boolean>;
-  onCancelForm: (formId: string) => Promise<void>;
-  onReplyPermission: (
-    requestId: string,
-    decision: "once" | "reject",
-  ) => Promise<boolean>;
-  onOpenVoice: () => void;
-  onBackFromTask: () => void;
-  onUnpin: () => void;
-  onComplete: (taskId: string) => void;
-  onReopen: (taskId: string) => void;
-}
-
-function WorkspaceLoadingOrError({
+function WorkspaceFallback({
   loading,
   onRetry,
 }: {
@@ -68,81 +47,102 @@ function WorkspaceLoadingOrError({
   );
 }
 
-function TaskScreen(props: WorkspaceBodyProps & { task: TaskInfo; chat: ChatData }) {
+function TasksRoute({
+  chat,
+  data,
+  actions,
+  navigation,
+  showTaskView,
+}: {
+  chat: ChatData;
+  data: DataState;
+  actions: ActionsState;
+  navigation: NavigationState;
+  showTaskView: boolean;
+}) {
   return (
-    <motion.div
-      key="task-view"
-      initial={{ opacity: 0, x: 14 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -10 }}
-      transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <ActiveTaskView
-        task={props.task}
-        messages={props.chat.pinned_task_messages}
-        busy={props.busy}
-        onBack={props.onBackFromTask}
-        onUnpin={props.onUnpin}
-        onComplete={props.onComplete}
-        onReopen={props.onReopen}
-      />
-    </motion.div>
+    <TasksPage
+      tasks={data.tasks}
+      pinnedTask={chat.pinned_task}
+      messages={chat.pinned_task_messages}
+      showTaskView={showTaskView}
+      selectedStatuses={data.selectedStatuses}
+      onChangeStatuses={data.setSelectedStatuses}
+      onClearStatuses={data.clearStatuses}
+      busy={actions.busy}
+      onPin={(taskId) => void actions.pinTask(taskId)}
+      onComplete={(taskId) => void actions.completeTask(taskId)}
+      onReopen={(taskId) => void actions.reopenTask(taskId)}
+      onBack={navigation.closeTaskView}
+      onUnpin={() => void actions.unpinTask()}
+    />
   );
 }
 
-function DialogScreen(props: WorkspaceBodyProps & { chat: ChatData }) {
+function ChatRoute({
+  chat,
+  actions,
+}: {
+  chat: ChatData;
+  actions: ActionsState;
+}) {
   return (
-    <motion.div
-      key="chat-view"
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 14 }}
-      transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <ChatPanel
-        chat={props.chat}
-        busy={props.busy}
-        sending={props.busyAction === "send"}
-        onSend={props.onSend}
-        onReplyForm={props.onReplyForm}
-        onCancelForm={props.onCancelForm}
-        onReplyPermission={props.onReplyPermission}
-        onOpenVoice={props.onOpenVoice}
-      />
-    </motion.div>
+    <ChatPage
+      chat={chat}
+      busy={actions.busy}
+      sending={actions.busyAction === "send"}
+      onSend={actions.send}
+      onReplyForm={actions.replyToForm}
+      onCancelForm={actions.cancelForm}
+      onReplyPermission={actions.replyToPermission}
+    />
   );
 }
 
-function WorkspaceBody(props: WorkspaceBodyProps) {
-  if (!props.chat) {
+interface WorkspacePageProps {
+  page: AppPage;
+  chat: ChatData | null;
+  showTaskView: boolean;
+  data: DataState;
+  actions: ActionsState;
+  navigation: NavigationState;
+}
+
+function WorkspacePage({
+  page,
+  chat,
+  showTaskView,
+  data,
+  actions,
+  navigation,
+}: WorkspacePageProps) {
+  if (page === "voice") return <VoicePage onLeave={navigation.openChat} />;
+  if (page === "settings") return <SettingsPage />;
+  if (!chat) {
     return (
-      <WorkspaceLoadingOrError loading={props.loading} onRetry={() => void props.refresh()} />
+      <WorkspaceFallback loading={data.loading} onRetry={() => void data.refresh()} />
     );
   }
-
-  const chat = props.chat;
-  return (
-    <div className="flex min-h-0 flex-1 flex-col" inert={props.voiceOpen}>
-      <AnimatePresence initial={false} mode="wait">
-        {props.showTaskView && props.pinnedTask ? (
-          <TaskScreen {...props} chat={chat} task={props.pinnedTask} />
-        ) : (
-          <DialogScreen {...props} chat={chat} />
-        )}
-      </AnimatePresence>
-    </div>
-  );
+  if (page === "tasks") {
+    return (
+      <TasksRoute
+        chat={chat}
+        data={data}
+        actions={actions}
+        navigation={navigation}
+        showTaskView={showTaskView}
+      />
+    );
+  }
+  return <ChatRoute chat={chat} actions={actions} />;
 }
 
-/** Рабочее пространство ассистента: диалог, голос, меню и активная задача. */
+/** Рабочее пространство ассистента: сайдбар, активная страница и уведомления. */
 export function AssistantApp({ onLogout }: AssistantAppProps) {
-  const { theme, setTheme } = useTheme();
   const navigation = useAssistantNavigation();
-  const actionsRef = useRef<ReturnType<typeof useAssistantActions> | null>(null);
+  const actionsRef = useRef<ActionsState | null>(null);
 
-  const handleTaskFinished = useCallback((task: TaskInfo) => {
+  const handleTaskFinished = useCallback((task: { id: string; title: string }) => {
     notify({
       key: NOTIFICATION_KEYS.taskComplete(task.id),
       kind: "task",
@@ -176,99 +176,49 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   const showTaskView = navigation.taskViewOpen && pinnedTask !== null;
   const status = getWorkspaceStatus(
     data.chat,
-    navigation.voiceOpen,
+    navigation.page === "voice",
     WORKSPACE_COPY.status,
   );
-  const activeView: WorkspaceView = navigation.voiceOpen
-    ? "voice"
-    : showTaskView
-      ? "task"
-      : "chat";
 
   return (
-    <>
-      <AppShell
-        sidebarOpen={navigation.sidebarOpen}
-        onCloseSidebar={navigation.closeSidebar}
-        sidebar={
-          <Sidebar
-            open={navigation.sidebarOpen}
-            statusText={status.text}
-            statusActive={status.active}
-            activeView={activeView}
-            tab={navigation.sidebarTab}
-            onTabChange={navigation.setSidebarTab}
-            theme={theme as ThemePreference}
-            onChat={navigation.openChat}
-            onVoice={navigation.openVoice}
-            onSettings={navigation.openSettings}
-            onCommand={navigation.openCommand}
-            onTheme={(next) => setTheme(next)}
-            onLogout={onLogout}
-            tasks={data.tasks}
-            pinnedTaskId={pinnedTask?.id ?? null}
-            selectedStatuses={data.selectedStatuses}
-            onChangeStatuses={data.setSelectedStatuses}
-            onClearStatuses={data.clearStatuses}
-            busy={actions.busy}
-            onPin={(taskId) => void actions.pinTask(taskId)}
-            onComplete={(taskId) => void actions.completeTask(taskId)}
-            onReopen={(taskId) => void actions.reopenTask(taskId)}
-          />
-        }
-      >
-        <WorkspaceHeader
+    <AppShell
+      page={navigation.page}
+      sidebarOpen={navigation.sidebarOpen}
+      sidebarCollapsed={navigation.sidebarCollapsed}
+      onOpenSidebar={navigation.openSidebar}
+      onCloseSidebar={navigation.closeSidebar}
+      onToggleSidebarCollapsed={navigation.toggleSidebarCollapsed}
+      renderSidebar={(collapsed) => (
+        <Sidebar
+          page={navigation.page}
           statusText={status.text}
           statusActive={status.active}
-          pendingCount={status.pendingCount}
-          onOpenMenu={() => navigation.openSidebar("menu")}
-          onOpenSettings={navigation.openSettings}
+          tasksCount={data.tasks.length}
+          collapsed={collapsed}
+          onNavigate={navigation.openPage}
+          onLogout={onLogout}
         />
-
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
-          <WorkspaceBody
+      )}
+    >
+      <AnimatePresence initial={false} mode="wait">
+        <motion.div
+          key={navigation.page}
+          variants={PAGE_VARIANTS}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <WorkspacePage
+            page={navigation.page}
             chat={data.chat}
-            loading={data.loading}
-            refresh={data.refresh}
-            pinnedTask={pinnedTask}
             showTaskView={showTaskView}
-            voiceOpen={navigation.voiceOpen}
-            busy={actions.busy}
-            busyAction={actions.busyAction}
-            onSend={actions.send}
-            onReplyForm={actions.replyToForm}
-            onCancelForm={actions.cancelForm}
-            onReplyPermission={actions.replyToPermission}
-            onOpenVoice={navigation.openVoice}
-            onBackFromTask={navigation.closeTaskView}
-            onUnpin={() => void actions.unpinTask()}
-            onComplete={(taskId) => void actions.completeTask(taskId)}
-            onReopen={(taskId) => void actions.reopenTask(taskId)}
+            data={data}
+            actions={actions}
+            navigation={navigation}
           />
-
-          <VoiceControl
-            open={navigation.voiceOpen}
-            onOpenChange={navigation.setVoiceOpen}
-          />
-        </div>
-      </AppShell>
-
-      {navigation.settingsOpen ? (
-        <SettingsDialog onClose={() => navigation.setSettingsOpen(false)} />
-      ) : null}
-
-      <CommandPalette
-        open={navigation.paletteOpen}
-        onOpenChange={navigation.setPaletteOpen}
-        actions={{
-          onChat: navigation.openChat,
-          onTasks: () => navigation.openSidebar("tasks"),
-          onOpenVoice: navigation.openVoice,
-          onOpenSettings: navigation.openSettings,
-          onTheme: (next) => setTheme(next),
-          onLogout,
-        }}
-      />
-    </>
+        </motion.div>
+      </AnimatePresence>
+    </AppShell>
   );
 }

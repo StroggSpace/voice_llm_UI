@@ -2,6 +2,7 @@ import { ArrowLeftIcon, ChatBubbleLeftRightIcon } from "@heroicons/react/24/outl
 import { CHAT_COPY } from "../../config/chat";
 import { TASK_STATUS_META } from "../../config/tasks";
 import type { ChatMessage, TaskInfo } from "../../lib/api";
+import { ChatMessageList } from "../chat/ChatMessageList";
 import {
   Badge,
   Button,
@@ -13,7 +14,6 @@ import {
   ScreenColumn,
   SectionLabel,
 } from "../ui";
-import { ChatMessageList } from "./ChatMessageList";
 
 interface ActiveTaskViewProps {
   task: TaskInfo;
@@ -25,6 +25,38 @@ interface ActiveTaskViewProps {
   onReopen: (taskId: string) => void;
 }
 
+function ActiveTaskCompletionButton({
+  task,
+  busy,
+  onComplete,
+  onReopen,
+}: Pick<ActiveTaskViewProps, "task" | "busy" | "onComplete" | "onReopen">) {
+  if (task.completed) {
+    return (
+      <Button
+        variant="secondary"
+        size="sm"
+        className={COMPACT_ACTION_BUTTON_CLASS}
+        disabled={busy}
+        onClick={() => onReopen(task.id)}
+      >
+        {CHAT_COPY.taskReopen}
+      </Button>
+    );
+  }
+  return (
+    <Button
+      variant="primary"
+      size="sm"
+      className={COMPACT_ACTION_BUTTON_CLASS}
+      disabled={busy}
+      onClick={() => onComplete(task.id)}
+    >
+      {CHAT_COPY.taskComplete}
+    </Button>
+  );
+}
+
 function ActiveTaskActions({
   task,
   busy,
@@ -32,11 +64,10 @@ function ActiveTaskActions({
   onComplete,
   onReopen,
 }: Pick<ActiveTaskViewProps, "task" | "busy" | "onUnpin" | "onComplete" | "onReopen">) {
+  const meta = TASK_STATUS_META[task.status] ?? TASK_STATUS_META.active;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <Badge tone={(TASK_STATUS_META[task.status] ?? TASK_STATUS_META.active).tone}>
-        {(TASK_STATUS_META[task.status] ?? TASK_STATUS_META.active).label}
-      </Badge>
+      <Badge tone={meta.tone}>{meta.label}</Badge>
       <Button
         variant="secondary"
         size="sm"
@@ -46,27 +77,12 @@ function ActiveTaskActions({
       >
         {CHAT_COPY.taskUnpin}
       </Button>
-      {task.completed ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          className={COMPACT_ACTION_BUTTON_CLASS}
-          disabled={busy}
-          onClick={() => onReopen(task.id)}
-        >
-          {CHAT_COPY.taskReopen}
-        </Button>
-      ) : (
-        <Button
-          variant="primary"
-          size="sm"
-          className={COMPACT_ACTION_BUTTON_CLASS}
-          disabled={busy}
-          onClick={() => onComplete(task.id)}
-        >
-          {CHAT_COPY.taskComplete}
-        </Button>
-      )}
+      <ActiveTaskCompletionButton
+        task={task}
+        busy={busy}
+        onComplete={onComplete}
+        onReopen={onReopen}
+      />
     </div>
   );
 }
@@ -119,7 +135,7 @@ function ActiveTaskEmpty() {
   );
 }
 
-/** Экран активной задачи, выбранной из бокового меню. */
+/** Экран активной задачи, выбранной из списка задач. */
 export function ActiveTaskView({
   task,
   messages,

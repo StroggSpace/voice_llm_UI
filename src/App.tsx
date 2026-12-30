@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { WORKSPACE_COPY } from "./config/app";
-import { useAuth } from "./hooks/useAuth";
+import { useAuth, type AuthState } from "./hooks/useAuth";
 import { useMobileViewport } from "./hooks/useMobileViewport";
 import { useNativeZoomLock } from "./hooks/useNativeZoomLock";
 import { LoginScreen } from "./components/LoginScreen";
@@ -16,38 +16,56 @@ const AssistantApp = lazy(() =>
   })),
 );
 
+interface AuthGateProps {
+  auth: AuthState;
+  onRetry: () => void;
+  onLoginSuccess: () => void;
+  onLogout: () => void | Promise<void>;
+}
+
+function AuthenticatedApp({ onLogout }: { onLogout: () => void | Promise<void> }) {
+  return (
+    <Suspense fallback={<LoadingState label={WORKSPACE_COPY.loading} />}>
+      <AssistantApp onLogout={onLogout} />
+    </Suspense>
+  );
+}
+
+function AuthGate({ auth, onRetry, onLoginSuccess, onLogout }: AuthGateProps) {
+  switch (auth.status) {
+    case "loading":
+      return <LoadingState label={WORKSPACE_COPY.loadingSession} />;
+    case "error":
+      return (
+        <ErrorState
+          title={WORKSPACE_COPY.loadErrorTitle}
+          message={auth.message}
+          onRetry={onRetry}
+          retryLabel={WORKSPACE_COPY.retry}
+        />
+      );
+    case "unauthenticated":
+      return <LoginScreen onSuccess={onLoginSuccess} />;
+    case "authenticated":
+      return <AuthenticatedApp onLogout={onLogout} />;
+  }
+}
+
 export default function App() {
   useMobileViewport();
   useNativeZoomLock();
   const { auth, retry, handleLoginSuccess, handleLogout } = useAuth();
 
   return (
-    <div className="flex h-[var(--app-height,100dvh)] min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex h-app min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <PwaStatus />
       <NotificationCenter />
-
-      {auth.status === "loading" ? (
-        <LoadingState label={WORKSPACE_COPY.loadingSession} />
-      ) : null}
-
-      {auth.status === "error" ? (
-        <ErrorState
-          title={WORKSPACE_COPY.loadErrorTitle}
-          message={auth.message}
-          onRetry={retry}
-          retryLabel={WORKSPACE_COPY.retry}
-        />
-      ) : null}
-
-      {auth.status === "unauthenticated" ? (
-        <LoginScreen onSuccess={handleLoginSuccess} />
-      ) : null}
-
-      {auth.status === "authenticated" ? (
-        <Suspense fallback={<LoadingState label={WORKSPACE_COPY.loading} />}>
-          <AssistantApp onLogout={handleLogout} />
-        </Suspense>
-      ) : null}
+      <AuthGate
+        auth={auth}
+        onRetry={retry}
+        onLoginSuccess={handleLoginSuccess}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }

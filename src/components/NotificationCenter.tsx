@@ -6,6 +6,7 @@ import {
   NOTIFICATION_KIND_LABELS,
   NOTIFICATION_SEVERITY_LABELS,
 } from "../config/notifications";
+import { MOTION_TRANSITIONS, NOTIFICATION_VARIANTS } from "../config/motion";
 import { useAutoDismiss } from "../hooks/useAutoDismiss";
 import {
   dismissNotification,
@@ -60,10 +61,11 @@ function NotificationCard({ notification }: { notification: AppNotification }) {
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: -10, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 18, scale: 0.98 }}
-      transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+      variants={NOTIFICATION_VARIANTS}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      transition={MOTION_TRANSITIONS.layout}
       className={cn(
         NOTIFICATION_BASE,
         NOTIFICATION_TONE_BORDER[notification.severity] ?? NOTIFICATION_TONE_BORDER.info,
@@ -71,7 +73,7 @@ function NotificationCard({ notification }: { notification: AppNotification }) {
     >
       <div
         className={cn(
-          "absolute inset-y-0 left-0 w-[2px]",
+          "absolute inset-y-0 left-0 w-0.5",
           NOTIFICATION_TONE_BAR[notification.severity] ?? NOTIFICATION_TONE_BAR.info,
         )}
         aria-hidden="true"
@@ -127,7 +129,7 @@ export function NotificationCenter() {
     <div
       aria-live="polite"
       aria-label={NOTIFICATION_COPY.ariaLabel}
-      className="pointer-events-none fixed right-3 top-[max(4.25rem,calc(env(safe-area-inset-top)+3.75rem))] z-[90] flex w-[calc(100vw-1.5rem)] flex-col gap-2 sm:w-[23rem]"
+      className="pointer-events-none fixed inset-x-3 top-safe-toast z-90 flex flex-col gap-2 sm:inset-x-auto sm:right-3 sm:w-92"
     >
       <AnimatePresence initial={false} mode="popLayout">
         {notifications.map((notification) => (

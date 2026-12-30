@@ -11,7 +11,7 @@ import {
   Input,
   SectionLabel,
 } from "./ui";
-import { ThemeMenu } from "./ThemeMenu";
+import { ThemeCycleButton } from "./ThemeCycleButton";
 
 interface LoginScreenProps {
   onSuccess: () => void;
@@ -22,9 +22,9 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   const { code, setCode, error, submitting, handleSubmit } = useLoginForm(onSuccess);
 
   return (
-    <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain bg-background px-4 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.5rem))] text-foreground">
-      <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">
-        <ThemeMenu />
+    <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain bg-background px-4 pb-safe-page pt-safe-page text-foreground">
+      <div className="absolute right-4 top-safe-menu">
+        <ThemeCycleButton />
       </div>
 
       <Card padding="lg" className="w-full max-w-sm shadow-xl">
@@ -46,14 +46,6 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         </div>
 
         <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
-          <input
-            type="text"
-            name="username"
-            autoComplete="username"
-            className="hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-          />
           <Field name="access_code">
             <FieldLabel>{LOGIN_COPY.codeLabel}</FieldLabel>
             <Input
