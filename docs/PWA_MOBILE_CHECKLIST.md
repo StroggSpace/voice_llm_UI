@@ -34,9 +34,13 @@
   скруглённой рамкой (`rounded-window`) со всех углов и доходит почти до нижнего края.
 - [x] `safe-area-inset-bottom` применяется внутри `.app-window` как `padding-bottom` —
   контент не залезает под home indicator, а рамка окна остаётся у края экрана.
-- [x] Высота корня приложения — `h-full` (100% от `html/body/#root`, которые 100%);
-  `100dvh` в iOS standalone занижал высоту и оставлял пустую полосу снизу, поэтому не
-  используется. Окно заполняет viewport.
+- [x] iOS standalone cold-start bug: WebKit отдаёт `innerHeight = screen.height -
+  safe-area-inset-top`, поэтому `100dvh`/`100%` оставляют пустую полосу снизу высотой
+  со статус-бар. В `@media (display-mode: standalone), (display-mode: fullscreen)`
+  `html/body/#root` получают `height: 100vh` — это полная высота экрана; iOS
+  разворачивает viewport на весь экран. В браузере остаётся `height: 100%`.
+- [x] Корень приложения — `h-full` (100% от `html/body/#root`); окно заполняет
+  полный экран и остаётся скруглённой рамкой.
 - [x] Мобильный сайдбар (absolute поверх `.app-frame`) имеет собственные
   safe-area отступы `pt-safe-drawer` / `pb-safe-drawer` / `pl-safe-drawer`.
 - [x] LoginScreen: safe padding сверху/снизу, кнопка темы учитывает верхний inset.
@@ -70,8 +74,8 @@
   `--app-height`, `--keyboard-inset`, `data-keyboard-open` и `offsetTop`-сдвигов.
   Высоту задают `interactive-widget=resizes-content` в viewport meta, `h-full` у
   корня приложения и `.app-frame` без фиксированной высоты.
-- [x] `html/body/#root` и корень приложения — `height: 100%`; клавиатура ресайзит
-  layout viewport, интерфейс не прыгает.
+- [x] `html/body/#root` и корень приложения — `height: 100%` (в standalone — `100vh`);
+  клавиатура ресайзит layout viewport, интерфейс не прыгает.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.

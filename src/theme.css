@@ -133,6 +133,18 @@ body,
   overscroll-behavior: none;
 }
 
+/* iOS standalone cold-start bug: WebKit reports the viewport shorter than the
+   screen by safe-area-inset-top (innerHeight = screen - top inset), so 100%
+   and 100dvh leave a bottom band equal to the status bar. In the installed
+   PWA 100vh is the full physical screen and iOS expands the viewport to it. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root {
+    height: 100vh;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
