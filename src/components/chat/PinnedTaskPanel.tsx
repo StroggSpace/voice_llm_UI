@@ -5,6 +5,7 @@ import {
   BTN_PRIMARY,
   BTN_SECONDARY,
   PANEL_CLASS,
+  SECTION_LABEL,
   STATUS_CLASSES,
   STATUS_LABELS,
 } from "./styles";
@@ -32,18 +33,16 @@ export function PinnedTaskPanel({
 
   return (
     <section className={PANEL_CLASS}>
-      <header className="flex flex-col gap-2.5 border-b border-border/70 px-4 py-3.5">
+      <header className="flex flex-col gap-2.5 border-b border-border/80 px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Задача в диалоге
-            </p>
-            <h2 className="mt-1 break-words text-sm font-semibold leading-snug">
+            <p className={SECTION_LABEL}>03 / Задача в диалоге</p>
+            <h2 className="mt-1.5 break-words text-sm font-semibold leading-snug tracking-tight">
               {task.title}
             </h2>
           </div>
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass}`}
+            className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider ${statusClass}`}
           >
             {statusLabel}
           </span>
@@ -51,7 +50,7 @@ export function PinnedTaskPanel({
         <div className="flex flex-wrap gap-1.5">
           <Button
             type="button"
-            className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
+            className={`${BTN_SECONDARY} h-7 rounded-md px-2 text-xs`}
             disabled={busy}
             onClick={onUnpin}
           >
@@ -60,20 +59,20 @@ export function PinnedTaskPanel({
           {task.completed ? (
             <Button
               type="button"
-              className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
+              className={`${BTN_SECONDARY} h-7 rounded-md px-2 text-xs`}
               disabled={busy}
               onClick={() => onReopen(task.id)}
             >
-              Вернуть в работу
+              Вернуть
             </Button>
           ) : (
             <Button
               type="button"
-              className={`${BTN_PRIMARY} h-7 rounded-lg px-2 text-xs`}
+              className={`${BTN_PRIMARY} h-7 rounded-md px-2 text-xs`}
               disabled={busy}
               onClick={() => onComplete(task.id)}
             >
-              Завершить задачу
+              Завершить
             </Button>
           )}
         </div>
@@ -83,7 +82,7 @@ export function PinnedTaskPanel({
         messages={messages}
         empty={
           <div className="flex flex-col items-center gap-2">
-            <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+            <div className="flex size-10 items-center justify-center rounded-lg border border-border/80 bg-background/50 text-muted-foreground">
               <svg
                 width="18"
                 height="18"

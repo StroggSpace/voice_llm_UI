@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { APIRequest, PipecatClient, PipecatClientOptions } from "@pipecat-ai/client-js";
+import { RTVIEvent } from "@pipecat-ai/client-js";
+import { useRTVIClientEvent } from "@pipecat-ai/client-react";
 import {
   Button,
   ConnectButton,
@@ -7,9 +9,7 @@ import {
   ControlBar,
   Conversation,
   PipecatAppBase,
-  TranscriptOverlay,
   UserAudioControl,
-  VoiceVisualizer,
   usePipecatConnectionState,
   usePipecatConversation,
 } from "@pipecat-ai/voice-ui-kit";
@@ -21,6 +21,8 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
+import { AsciiOrb } from "./AsciiOrb";
+import { ORB_STATE_LABELS, type OrbState } from "./orb-states";
 import { HEADER_ICON_BTN } from "../chat/styles";
 
 interface VoiceControlProps {
@@ -59,7 +61,7 @@ function MicIcon() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -68,6 +70,126 @@ function MicIcon() {
       <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
     </svg>
   );
+}
+
+function useVoiceOrbSignal(hasError: boolean) {
+  const { state: connectionState } = usePipecatConnectionState();
+  const inputVolumeRef = useRef(0);
+  const outputVolumeRef = useRef(0);
+  const [botSpeaking, setBotSpeaking] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const thinkingTimer = useRef<number | null>(null);
+
+  const clearThinkingTimer = useCallback(() => {
+    if (thinkingTimer.current !== null) {
+      window.clearTimeout(thinkingTimer.current);
+      thinkingTimer.current = null;
+    }
+  }, []);
+
+  const scheduleThinking = useCallback(() => {
+    clearThinkingTimer();
+    setThinking(true);
+    thinkingTimer.current = window.setTimeout(() => {
+      setThinking(false);
+      thinkingTimer.current = null;
+    }, 6000);
+  }, [clearThinkingTimer]);
+
+  useEffect(
+    () => () => {
+      clearThinkingTimer();
+    },
+    [clearThinkingTimer],
+  );
+
+  const setInput = useCallback((level: number) => {
+    inputVolumeRef.current = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
+  }, []);
+  const setOutput = useCallback((level: number) => {
+    outputVolumeRef.current = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
+  }, []);
+
+  useRTVIClientEvent(RTVIEvent.ClientUserAudioLevel, setInput);
+  useRTVIClientEvent(RTVIEvent.LocalAudioLevel, setInput);
+  useRTVIClientEvent(RTVIEvent.ClientBotAudioLevel, setOutput);
+  useRTVIClientEvent(RTVIEvent.RemoteAudioLevel, setOutput);
+
+  useRTVIClientEvent(
+    RTVIEvent.UserStartedSpeaking,
+    useCallback(() => {
+      clearThinkingTimer();
+      setThinking(false);
+    }, [clearThinkingTimer]),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.UserStoppedSpeaking,
+    useCallback(() => {
+      scheduleThinking();
+    }, [scheduleThinking]),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.BotLlmStarted,
+    useCallback(() => {
+      scheduleThinking();
+    }, [scheduleThinking]),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.BotTtsStarted,
+    useCallback(() => {
+      scheduleThinking();
+    }, [scheduleThinking]),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.BotStartedSpeaking,
+    useCallback(() => {
+      clearThinkingTimer();
+      setThinking(false);
+      setBotSpeaking(true);
+    }, [clearThinkingTimer]),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.BotStoppedSpeaking,
+    useCallback(() => {
+      setBotSpeaking(false);
+      setThinking(false);
+    }, []),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.BotInterrupted,
+    useCallback(() => {
+      clearThinkingTimer();
+      setBotSpeaking(false);
+      setThinking(false);
+    }, [clearThinkingTimer]),
+  );
+  useRTVIClientEvent(
+    RTVIEvent.Disconnected,
+    useCallback(() => {
+      clearThinkingTimer();
+      setBotSpeaking(false);
+      setThinking(false);
+      inputVolumeRef.current = 0;
+      outputVolumeRef.current = 0;
+    }, [clearThinkingTimer]),
+  );
+
+  let state: OrbState;
+  if (hasError) {
+    state = "error";
+  } else if (connectionState === "connecting") {
+    state = "connecting";
+  } else if (connectionState !== "connected") {
+    state = "idle";
+  } else if (botSpeaking) {
+    state = "speaking";
+  } else if (thinking) {
+    state = "thinking";
+  } else {
+    state = "listening";
+  }
+
+  return { state, inputVolumeRef, outputVolumeRef };
 }
 
 interface VoiceInnerProps {
@@ -92,11 +214,8 @@ function VoiceInner({
   const [localError, setLocalError] = useState<string | null>(null);
 
   const shownError = error ?? localError;
-  const statusText = isConnected
-    ? "На связи — говорите"
-    : isConnecting
-      ? "Подключение…"
-      : "Не подключено";
+  const orb = useVoiceOrbSignal(Boolean(shownError));
+  const stateLabel = ORB_STATE_LABELS[orb.state];
 
   const connect = async () => {
     setLocalError(null);
@@ -125,7 +244,7 @@ function VoiceInner({
         onClick={() => onOpenChange(true)}
         className={`${HEADER_ICON_BTN} ${
           isConnected
-            ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
+            ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15"
             : isConnecting
               ? "border-primary/40 text-primary"
               : ""
@@ -133,41 +252,44 @@ function VoiceInner({
       >
         <MicIcon />
         {isConnected ? (
-          <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-card" />
+          <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-emerald-500 ring-2 ring-card" />
         ) : isConnecting ? (
-          <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-primary ring-2 ring-card" />
+          <span className="absolute right-1.5 top-1.5 size-1.5 animate-pulse rounded-full bg-primary ring-2 ring-card" />
         ) : null}
       </Button>
 
       <Drawer open={open} onOpenChange={onOpenChange} side="right" preventEdgeSwipe>
-        <DrawerBackdrop className="bg-slate-900/45 backdrop-blur-[2px]" />
-        <DrawerContent className="w-[26rem] max-w-[92vw] gap-3 border-l border-border bg-card p-4 text-card-foreground shadow-2xl sm:p-5">
-          <div className="flex items-start justify-between gap-3">
+        <DrawerBackdrop className="bg-black/55 backdrop-blur-[2px]" />
+        <DrawerContent className="w-[27rem] max-w-[94vw] gap-0 border-l border-border bg-card p-0 text-card-foreground shadow-2xl">
+          <header className="flex items-start justify-between gap-3 border-b border-border/80 px-4 py-3.5">
             <div className="min-w-0">
-              <DrawerTitle className="text-base font-semibold">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                Voice Console / 01
+              </p>
+              <DrawerTitle className="mt-1 text-sm font-semibold tracking-tight">
                 Голосовой диалог
               </DrawerTitle>
-              <DrawerDescription className="mt-0.5 text-xs text-muted-foreground">
-                {statusText}
+              <DrawerDescription className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                {isConnected ? "Канал активен" : isConnecting ? "Установка канала" : "Канал закрыт"}
               </DrawerDescription>
             </div>
             <DrawerClose
               aria-label="Закрыть голосовой диалог"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               ×
             </DrawerClose>
-          </div>
+          </header>
 
           {shownError ? (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+              className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-700 dark:text-red-300"
             >
               <span className="min-w-0 break-words">{shownError}</span>
               <Button
                 type="button"
-                className="h-auto shrink-0 rounded-lg border border-current bg-transparent px-2 py-1 text-xs text-current hover:bg-red-100 dark:hover:bg-red-950"
+                className="h-auto shrink-0 rounded-md border border-current bg-transparent px-2 py-1 text-xs text-current hover:bg-red-500/10"
                 onClick={() => void connect()}
               >
                 Повторить
@@ -175,33 +297,38 @@ function VoiceInner({
             </div>
           ) : null}
 
-          <div className="relative flex h-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background/70">
-            <VoiceVisualizer
-              participantType="bot"
-              barColor="--color-primary"
-              peakLineColor="--color-primary"
-              barCount={7}
-              barWidth={18}
-              barGap={10}
-              barMaxHeight={130}
-              className="text-primary"
+          <div className="relative flex h-[248px] shrink-0 items-center justify-center overflow-hidden border-b border-border/80 bg-background">
+            <div className="blueprint-grid pointer-events-none absolute inset-0 opacity-70" />
+            <div className="pointer-events-none absolute inset-x-4 top-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <span>ASCII // ORB</span>
+              <span className={orb.state === "speaking" ? "text-primary" : undefined}>
+                {stateLabel}
+              </span>
+            </div>
+            <div className="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              {isConnected ? "SIGNAL LOCK" : "NO SIGNAL"}
+            </div>
+            <AsciiOrb
+              state={orb.state}
+              inputVolumeRef={orb.inputVolumeRef}
+              outputVolumeRef={orb.outputVolumeRef}
+              className="h-full w-full max-w-[280px]"
             />
-            {!isConnected && !isConnecting ? (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/95 p-4 text-center text-sm text-muted-foreground">
-                Нажмите «Подключиться», чтобы начать голосовой диалог.
-              </div>
-            ) : null}
-            {messages.length > 0 ? (
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
-                <TranscriptOverlay participant="remote" className="max-w-full" />
-              </div>
-            ) : null}
+            <span className="pointer-events-none absolute bottom-3 right-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              {String(messages.length).padStart(2, "0")} MSG
+            </span>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background/50">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background/40">
             {messages.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">
-                Здесь появится расшифровка голосового диалога.
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+                <div className="blueprint-dots size-10 rounded-lg border border-border/70" />
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  Транскрипт пуст
+                </p>
+                <p className="max-w-[16rem] text-xs text-muted-foreground">
+                  Нажмите «Подключиться», чтобы начать голосовой диалог.
+                </p>
               </div>
             ) : (
               <Conversation
@@ -214,15 +341,17 @@ function VoiceInner({
             )}
           </div>
 
-          <ControlBar className="w-full shrink-0 [&>div]:items-center [&>div]:justify-center">
-            <UserAudioControl size="lg" />
-            <ConnectButton
-              size="xl"
-              onConnect={() => void connect()}
-              onDisconnect={() => void disconnect()}
-              stateContent={CONNECT_LABELS}
-            />
-          </ControlBar>
+          <footer className="shrink-0 border-t border-border/80 bg-card px-4 py-3">
+            <ControlBar className="w-full [&>div]:items-center [&>div]:justify-center">
+              <UserAudioControl size="lg" />
+              <ConnectButton
+                size="xl"
+                onConnect={() => void connect()}
+                onDisconnect={() => void disconnect()}
+                stateContent={CONNECT_LABELS}
+              />
+            </ControlBar>
+          </footer>
         </DrawerContent>
       </Drawer>
     </>

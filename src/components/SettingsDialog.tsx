@@ -170,7 +170,10 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
       <DialogContent className="w-[min(28rem,calc(100%-2rem))] gap-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <DialogTitle>Настройки голоса</DialogTitle>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              Config / Voice
+            </p>
+            <DialogTitle className="mt-1">Настройки голоса</DialogTitle>
             <DialogDescription className="mt-1">
               Голос, VAD и таймаут пустой сессии
             </DialogDescription>

@@ -4,6 +4,7 @@ import "./theme.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { MotionConfig } from "motion/react";
 import { ThemeProvider } from "@pipecat-ai/voice-ui-kit";
 import App from "./App";
 
@@ -15,7 +16,9 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider defaultTheme="system" storageKey="voice-theme">
-      <App />
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
     </ThemeProvider>
   </StrictMode>,
 );

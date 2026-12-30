@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { SpinLoader, useTheme } from "@pipecat-ai/voice-ui-kit";
 import { Button } from "@ui-sdk/react/button";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
@@ -127,6 +134,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   const tasksInitializedRef = useRef(false);
   const mountedRef = useRef(true);
   const refreshRef = useRef<() => Promise<void>>(async () => {});
+  const transitionNextRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -174,15 +182,24 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
             onAction: async () => {
               await pinTask(completedTask.id);
               setMobileView("task");
+              transitionNextRef.current = true;
               await refreshRef.current();
             },
           },
         });
       }
 
-      setChat(chatData);
-      setTasks(tasksData.tasks);
-      setError(null);
+      const apply = () => {
+        setChat(chatData);
+        setTasks(tasksData.tasks);
+        setError(null);
+      };
+      if (transitionNextRef.current) {
+        transitionNextRef.current = false;
+        startTransition(apply);
+      } else {
+        apply();
+      }
     } catch (err) {
       if (mountedRef.current) setError(describeError(err));
     } finally {
@@ -222,15 +239,21 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   const activeMobileView: MobileView =
     mobileView === "task" && !pinnedTask ? "chat" : mobileView;
 
-  const runAction = async (key: string, action: () => Promise<unknown>): Promise<boolean> => {
+  const runAction = async (
+    key: string,
+    action: () => Promise<unknown>,
+    withTransition = false,
+  ): Promise<boolean> => {
     if (busyAction) return false;
     setBusyAction(key);
     setActionError(null);
     try {
       await action();
+      if (withTransition) transitionNextRef.current = true;
       await refresh();
       return true;
     } catch (err) {
+      transitionNextRef.current = false;
       setActionError(describeError(err));
       return false;
     } finally {
@@ -297,17 +320,25 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   };
 
   const handlePin = (taskId: string) => {
-    void runAction(`pin:${taskId}`, async () => {
-      await pinTask(taskId);
-      setMobileView("task");
-    });
+    void runAction(
+      `pin:${taskId}`,
+      async () => {
+        await pinTask(taskId);
+        setMobileView("task");
+      },
+      true,
+    );
   };
 
   const handleUnpin = () => {
-    void runAction("unpin", async () => {
-      await unpinTask();
-      setMobileView("chat");
-    });
+    void runAction(
+      "unpin",
+      async () => {
+        await unpinTask();
+        setMobileView("chat");
+      },
+      true,
+    );
   };
 
   const handleComplete = (taskId: string) => {
@@ -346,21 +377,30 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-primary/10 via-primary/[0.03] to-transparent"
+        className="blueprint-grid pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-70"
       />
 
-      <header className="relative z-10 shrink-0 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <img src="/icons/icon-192.png" alt="" className="size-9 rounded-xl shadow-sm" />
+      <header className="relative z-10 shrink-0 border-b border-border/80 bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              className="size-8 rounded-md border border-border/70"
+            />
             <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight">
-                Ассистент
-              </h1>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="flex items-baseline gap-2">
+                <h1 className="truncate text-[15px] font-semibold tracking-tight">
+                  Ассистент
+                </h1>
+                <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground sm:inline">
+                  // SYS.01
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
                 <span
                   aria-hidden="true"
-                  className={`inline-block size-2 rounded-full ${
+                  className={`inline-block size-1.5 rounded-[1px] ${
                     statusActive ? "animate-pulse bg-primary" : "bg-emerald-500"
                   }`}
                 />
@@ -411,13 +451,13 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
           <div className="mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-4">
             <div
               role="alert"
-              className="flex items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+              className="flex items-center justify-between gap-3 rounded-lg border border-red-400/50 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-700 dark:text-red-300"
             >
-              <span className="min-w-0 break-words">{displayError}</span>
+              <span className="min-w-0 break-words">ERR / {displayError}</span>
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  className="rounded-md border border-current px-2 py-0.5 text-xs font-medium"
+                  className="rounded-md border border-current px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider"
                   onClick={() => void refresh()}
                 >
                   Повторить
@@ -447,32 +487,32 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
             >
               <TabsList
                 aria-label="Разделы ассистента"
-                className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border/70 bg-card p-1 shadow-sm"
+                className="grid w-full grid-cols-3 gap-1 rounded-lg border border-border/80 bg-card p-1"
               >
                 <TabsTab
                   value="chat"
-                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
+                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
                 >
                   Диалог
                   {pendingCount > 0 ? (
-                    <span className="rounded-full bg-red-600 px-1.5 text-[10px] leading-4 text-white">
+                    <span className="rounded-sm bg-red-600 px-1 text-[9px] leading-4 text-white">
                       {pendingCount}
                     </span>
                   ) : null}
                 </TabsTab>
                 <TabsTab
                   value="tasks"
-                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
+                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
                 >
                   Задачи
                   {tasks.length > 0 ? (
-                    <span className="text-xs opacity-80">{tasks.length}</span>
+                    <span className="text-[9px] opacity-80">{tasks.length}</span>
                   ) : null}
                 </TabsTab>
                 <TabsTab
                   value="task"
                   disabled={!pinnedTask}
-                  className="inline-flex h-auto items-center justify-center rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-muted-foreground data-disabled:opacity-40 data-selected:bg-primary data-selected:text-primary-foreground"
+                  className="inline-flex h-auto items-center justify-center rounded-md border-0 bg-transparent px-2 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-disabled:opacity-40 data-selected:bg-primary data-selected:text-primary-foreground"
                 >
                   Задача
                 </TabsTab>
@@ -542,20 +582,27 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
             </div>
 
             {pinnedTask ? (
-              <div
-                className={`${
-                  activeMobileView === "task" ? "flex" : "hidden"
-                } min-h-0 flex-1 flex-col lg:flex`}
+              <ViewTransition
+                name="pinned-task-panel"
+                default="none"
+                enter="vt-panel-in"
+                exit="vt-panel-out"
               >
-                <PinnedTaskPanel
-                  task={pinnedTask}
-                  messages={chat.pinned_task_messages}
-                  busy={busy}
-                  onUnpin={handleUnpin}
-                  onComplete={handleComplete}
-                  onReopen={handleReopen}
-                />
-              </div>
+                <div
+                  className={`${
+                    activeMobileView === "task" ? "flex" : "hidden"
+                  } min-h-0 flex-1 flex-col lg:flex`}
+                >
+                  <PinnedTaskPanel
+                    task={pinnedTask}
+                    messages={chat.pinned_task_messages}
+                    busy={busy}
+                    onUnpin={handleUnpin}
+                    onComplete={handleComplete}
+                    onReopen={handleReopen}
+                  />
+                </div>
+              </ViewTransition>
             ) : null}
           </main>
         )}
@@ -580,16 +627,16 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
 
       <ToastRegion toaster={toaster}>
         {() => (
-          <Toast className="flex w-full items-start justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-xl">
+          <Toast className="flex w-full items-start justify-between gap-3 rounded-lg border border-border/80 bg-card p-3.5 text-card-foreground shadow-xl">
             <div className="min-w-0">
               <ToastTitle className="text-sm font-semibold" />
               <ToastDescription className="mt-0.5 break-words text-xs text-muted-foreground" />
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <ToastAction className="h-8 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary" />
+              <ToastAction className="h-8 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary" />
               <ToastClose
                 aria-label="Закрыть уведомление"
-                className="inline-flex size-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="inline-flex size-8 items-center justify-center rounded-md border-0 bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
               />
             </div>
           </Toast>

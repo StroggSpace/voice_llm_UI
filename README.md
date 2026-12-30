@@ -2,9 +2,13 @@
 
 PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**,
 **UI SDK** `@ui-sdk/react` / `@ui-sdk/core` 0.1.0-beta.26 (доступные поведения, диалоги,
-выбор, вкладки, командная палитра, тосты, drawer) и официальные рельсы Pipecat —
+выбор, вкладки, командная палитра, тосты, drawer), **Motion 15.0.4** (`motion/react` —
+layout/enter/exit-анимации, reduced-motion) и официальные рельсы Pipecat —
 **Voice UI Kit 0.14.2**, `@pipecat-ai/client-js` 1.20.0, `@pipecat-ai/client-react` 1.13.0,
 `@pipecat-ai/websocket-transport` 1.9.1.
+
+Визуальный язык — **Engineering Minimalism**: графит/бумага, hairline-границы, Geist Mono
+для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
 
 После входа открывается единое рабочее пространство ассистента: диалог с оркестратором,
 панель задач-исполнителей с фильтрами, панель закреплённой задачи, голосовой диалог в
@@ -28,6 +32,13 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - UI SDK используется как слой поведений: `Dialog`/`Field`/`Select`/`Input` в настройках,
   `ToggleGroup` в фильтрах задач, `Tabs` в мобильной навигации, `Command` в палитре,
   `Toast` для фоновых уведомлений, `Drawer` для голосового диалога.
+- Motion + React 19.3 `<ViewTransition>`: появление сообщений, карточек и панели
+  закреплённой задачи (`pin` → морфинг/въезд панели), `MotionConfig reducedMotion="user"`.
+- Голосовой консоль использует **ASCII ORB** на WebGL2 (`AsciiOrb`): шейдер с атласом
+  глифов Geist Mono, состояниями `idle/connecting/listening/thinking/speaking/error`,
+  реакцией на `ClientUserAudioLevel`/`ClientBotAudioLevel`; пауза вне экрана, DPR ≤ 2,
+  статичный кадр при `prefers-reduced-motion`. Ответы ассистента появляются через
+  `AsciiReveal` (декодирование из ASCII-шума).
 - Состояние авторизации — явная машина состояний (`loading / authenticated /
   unauthenticated / error`), состояние соединения — `usePipecatConnectionState`.
 - PWA: Workbox precache только статики, `skipWaiting: false`, `clientsClaim: false`,
@@ -98,8 +109,11 @@ src/lib/api.ts             типизированные fetch-обёртки в�
 src/components/LoginScreen.tsx   вход по коду на примитивах UI Kit
 src/components/AssistantApp.tsx  единое пространство: шапка, опрос, задачи, тосты,
                                  палитра, мобильные вкладки, голос и настройки
-src/components/voice/VoiceControl.tsx  кнопка микрофона + Drawer голосового диалога
-                                 (PipecatAppBase + Voice UI Kit компоненты)
+src/components/voice/VoiceControl.tsx  кнопка микрофона + Voice Console Drawer
+                                 (PipecatAppBase + Voice UI Kit + ASCII Orb)
+src/components/voice/AsciiOrb.tsx      WebGL2 ASCII-орб со шрифтовым атласом и состояниями
+src/components/voice/orb-states.ts     OrbState и подписи состояний
+src/components/chat/AsciiReveal.tsx    декодирование текста из ASCII-шума
 src/components/CommandPalette.tsx      командная палитра (Dialog + Command из UI SDK)
 src/components/chat/             TasksPanel, ChatPanel, PinnedTaskPanel,
                                  FormCard, PermissionCard, ChatMessageList, styles

@@ -19,7 +19,7 @@ export function PermissionCard({ permission, busy, onReply }: PermissionCardProp
   const actionLabel = ACTION_LABELS[permission.action] ?? permission.action;
 
   return (
-    <div className="rounded-2xl border border-amber-500/40 bg-amber-50/80 p-4 shadow-sm dark:bg-amber-950/25">
+    <div className="rounded-lg border border-amber-500/40 bg-amber-50/70 p-4 dark:bg-amber-950/20">
       <div className="flex flex-col gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-100">
           <span className="flex size-5 items-center justify-center rounded-full bg-amber-500/20 text-[11px] text-amber-700 dark:text-amber-200">

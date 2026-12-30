@@ -1,9 +1,11 @@
+import { motion } from "motion/react";
 import { Button } from "@ui-sdk/react/button";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import type { TaskInfo, TaskStatus } from "../../lib/api";
 import {
   BTN_SECONDARY,
   PANEL_CLASS,
+  SECTION_LABEL,
   STATUS_CLASSES,
   STATUS_LABELS,
   formatTimestamp,
@@ -28,7 +30,7 @@ const STATUS_FILTERS: { value: TaskStatus; label: string }[] = [
 ];
 
 const FILTER_CHIP_CLASS =
-  "h-auto rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
+  "h-auto rounded-md border border-border/80 bg-transparent px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
 
 /** Список задач-сессий executor с фильтром по статусам и закреплением. */
 export function TasksPanel({
@@ -46,21 +48,22 @@ export function TasksPanel({
 
   return (
     <section className={PANEL_CLASS}>
-      <header className="flex flex-col gap-2.5 border-b border-border/70 px-4 py-3.5">
+      <header className="flex flex-col gap-2.5 border-b border-border/80 px-4 py-3.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold">Задачи</h2>
-            <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-              {tasks.length}
+          <div className="flex items-baseline gap-2">
+            <span className={SECTION_LABEL}>01 /</span>
+            <h2 className="text-sm font-semibold tracking-tight">Задачи</h2>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              [{String(tasks.length).padStart(2, "0")}]
             </span>
           </div>
           {hasFilter ? (
             <button
               type="button"
-              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
               onClick={onClearStatuses}
             >
-              Сбросить
+              Сброс
             </button>
           ) : null}
         </div>
@@ -123,17 +126,21 @@ export function TasksPanel({
             </p>
           </div>
         ) : (
-          tasks.map((task) => {
+          tasks.map((task, index) => {
             const isPinned = task.id === pinnedTaskId;
             const statusLabel = STATUS_LABELS[task.status] ?? task.status;
             const statusClass = STATUS_CLASSES[task.status] ?? STATUS_CLASSES.active;
             return (
-              <article
+              <motion.article
                 key={task.id}
-                className={`flex flex-col gap-2 rounded-xl border p-2.5 transition ${
+                layout
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+                className={`flex flex-col gap-2 rounded-lg border p-2.5 transition ${
                   isPinned
-                    ? "border-primary/60 bg-accent/60 shadow-sm"
-                    : "border-border/80 bg-background/40 hover:border-border hover:bg-secondary/40"
+                    ? "border-primary/50 bg-accent/50"
+                    : "border-border/70 bg-background/30 hover:border-border hover:bg-secondary/30"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -146,24 +153,26 @@ export function TasksPanel({
                     {task.title}
                   </Button>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass}`}
+                    className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider ${statusClass}`}
                   >
                     {statusLabel}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                  <span>{formatTimestamp(task.updated ?? task.created)}</span>
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+                  <span>
+                    {String(index + 1).padStart(2, "0")} / {formatTimestamp(task.updated ?? task.created)}
+                  </span>
                   {isPinned ? (
                     <span className="inline-flex items-center gap-1 text-primary">
-                      <span className="size-1.5 rounded-full bg-primary" />
-                      В чате
+                      <span className="size-1.5 rounded-[1px] bg-primary" />
+                      PIN
                     </span>
                   ) : null}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <Button
                     type="button"
-                    className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
+                    className={`${BTN_SECONDARY} h-7 rounded-md px-2 text-xs`}
                     disabled={busy}
                     onClick={() => onPin(task.id)}
                   >
@@ -172,16 +181,16 @@ export function TasksPanel({
                   {task.completed ? (
                     <Button
                       type="button"
-                      className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
+                      className={`${BTN_SECONDARY} h-7 rounded-md px-2 text-xs`}
                       disabled={busy}
                       onClick={() => onReopen(task.id)}
                     >
-                      Вернуть в работу
+                      Вернуть
                     </Button>
                   ) : (
                     <Button
                       type="button"
-                      className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
+                      className={`${BTN_SECONDARY} h-7 rounded-md px-2 text-xs`}
                       disabled={busy}
                       onClick={() => onComplete(task.id)}
                     >
@@ -189,7 +198,7 @@ export function TasksPanel({
                     </Button>
                   )}
                 </div>
-              </article>
+              </motion.article>
             );
           })
         )}

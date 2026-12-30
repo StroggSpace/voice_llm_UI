@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@ui-sdk/react/button";
 import type { ChatData, PendingPermission } from "../../lib/api";
+import { AsciiReveal } from "./AsciiReveal";
 import { ChatMessageList } from "./ChatMessageList";
 import { FormCard } from "./FormCard";
 import { PermissionCard } from "./PermissionCard";
@@ -8,6 +10,7 @@ import {
   BTN_PRIMARY,
   BTN_SECONDARY,
   PANEL_CLASS,
+  SECTION_LABEL,
 } from "./styles";
 
 interface ChatPanelProps {
@@ -131,25 +134,30 @@ export function ChatPanel({
 
   return (
     <section className={PANEL_CLASS}>
-      <header className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5 sm:px-5">
+      <header className="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3.5 sm:px-5">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Диалог</h2>
-          <p className="truncate text-xs text-muted-foreground">{headerStatus}</p>
+          <div className="flex items-baseline gap-2">
+            <span className={SECTION_LABEL}>02 /</span>
+            <h2 className="text-sm font-semibold tracking-tight">Диалог</h2>
+          </div>
+          <p className="mt-0.5 truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+            {headerStatus}
+          </p>
         </div>
         {chat.running ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-            <span className="size-1.5 animate-pulse rounded-full bg-primary" />
-            отвечает…
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-primary">
+            <span className="size-1.5 animate-pulse rounded-[1px] bg-primary" />
+            processing
           </span>
         ) : hasPendingForm || hasPendingPermission ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-            <span className="size-1.5 rounded-full bg-amber-500" />
-            нужно внимание
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <span className="size-1.5 rounded-[1px] bg-amber-500" />
+            attention
           </span>
         ) : (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-            <span className="size-1.5 rounded-full bg-emerald-500" />
-            на связи
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+            <span className="size-1.5 rounded-[1px] bg-emerald-500" />
+            online
           </span>
         )}
       </header>
@@ -157,13 +165,16 @@ export function ChatPanel({
       <ChatMessageList
         messages={chat.messages}
         empty={
-          <div className="flex max-w-md flex-col items-center gap-3">
-            <div className="flex size-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-xl text-primary">
-              ✦
+          <div className="flex max-w-lg flex-col items-center gap-4">
+            <div className="relative flex size-16 items-center justify-center rounded-lg border border-border/80 bg-background/50">
+              <div className="blueprint-dots absolute inset-0 opacity-50" />
+              <span className="relative font-mono text-xl text-primary">&gt;_</span>
             </div>
-            <div>
-              <p className="text-base font-semibold text-foreground">Чем помочь?</p>
-              <p className="mt-1 text-sm text-muted-foreground">
+            <div className="flex flex-col gap-1.5">
+              <p className="font-mono text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                <AsciiReveal text="ЧЕМ ПОМОЧЬ?" animate />
+              </p>
+              <p className="mx-auto max-w-md text-sm text-muted-foreground">
                 Напишите сообщение или откройте голосовой диалог кнопкой микрофона.
                 Простые вопросы ассистент разберёт сам, а для заметок подключит исполнителя.
               </p>
@@ -173,7 +184,7 @@ export function ChatPanel({
                 <Button
                   key={item.label}
                   type="button"
-                  className={`${BTN_SECONDARY} h-auto rounded-full px-3 py-1.5 text-xs`}
+                  className={`${BTN_SECONDARY} h-auto rounded-md px-3 py-1.5 font-mono text-[11px]`}
                   onClick={() => pickPrompt(item.prompt)}
                 >
                   {item.label}
@@ -184,30 +195,39 @@ export function ChatPanel({
         }
       />
 
-      {hasPendingForm || hasPendingPermission ? (
-        <div className="flex max-h-[48%] flex-col gap-3 overflow-y-auto border-t border-border/70 bg-background/60 p-3 sm:p-4">
-          {chat.pending_forms.map((form) => (
-            <FormCard
-              key={form.id}
-              form={form}
-              busy={busy}
-              onReply={onReplyForm}
-              onCancel={onCancelForm}
-            />
-          ))}
-          {chat.pending_permissions.map((permission: PendingPermission) => (
-            <PermissionCard
-              key={permission.id}
-              permission={permission}
-              busy={busy}
-              onReply={onReplyPermission}
-            />
-          ))}
-        </div>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {hasPendingForm || hasPendingPermission ? (
+          <motion.div
+            key="pending-cards"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="flex max-h-[48%] flex-col gap-3 overflow-y-auto border-t border-border/80 bg-background/50 p-3 sm:p-4"
+          >
+            {chat.pending_forms.map((form) => (
+              <FormCard
+                key={form.id}
+                form={form}
+                busy={busy}
+                onReply={onReplyForm}
+                onCancel={onCancelForm}
+              />
+            ))}
+            {chat.pending_permissions.map((permission: PendingPermission) => (
+              <PermissionCard
+                key={permission.id}
+                permission={permission}
+                busy={busy}
+                onReply={onReplyPermission}
+              />
+            ))}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
-      <form onSubmit={handleSubmit} className="border-t border-border/70 p-3 sm:p-4">
-        <div className="rounded-2xl border border-border bg-background/70 p-2 shadow-sm transition focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20">
+      <form onSubmit={handleSubmit} className="border-t border-border/80 p-3 sm:p-4">
+        <div className="rounded-lg border border-border bg-background/60 p-2 transition focus-within:border-ring/70 focus-within:ring-2 focus-within:ring-ring/20">
           <textarea
             ref={textareaRef}
             id="chat-message"
@@ -223,8 +243,8 @@ export function ChatPanel({
             aria-label="Сообщение ассистенту"
           />
           <div className="flex items-center justify-between gap-2 px-0.5 pb-0.5">
-            <span className="hidden text-[11px] text-muted-foreground sm:block">
-              Enter — отправить · Shift+Enter — перенос строки
+            <span className="hidden font-mono text-[10px] uppercase tracking-wide text-muted-foreground sm:block">
+              Enter — отправить · Shift+Enter — перенос
             </span>
             <div className="ml-auto flex items-center gap-1.5">
               {onOpenVoice ? (
@@ -233,14 +253,14 @@ export function ChatPanel({
                   aria-label="Открыть голосовой диалог"
                   title="Голосовой диалог"
                   onClick={onOpenVoice}
-                  className={`${BTN_SECONDARY} size-9 shrink-0 rounded-xl p-0`}
+                  className={`${BTN_SECONDARY} size-9 shrink-0 rounded-lg p-0`}
                 >
                   <MicIcon />
                 </Button>
               ) : null}
               <Button
                 type="submit"
-                className={`${BTN_PRIMARY} h-9 shrink-0 rounded-xl px-3.5`}
+                className={`${BTN_PRIMARY} h-9 shrink-0 rounded-lg px-3.5`}
                 disabled={inputDisabled || !text.trim()}
               >
                 {sending ? "Отправка…" : "Отправить"}

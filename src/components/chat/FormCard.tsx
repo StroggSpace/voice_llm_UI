@@ -155,7 +155,7 @@ export function FormCard({ form, busy, onReply, onCancel }: FormCardProps) {
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="rounded-2xl border border-primary/30 bg-card p-4 shadow-sm"
+      className="rounded-lg border border-primary/30 bg-card p-4"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>

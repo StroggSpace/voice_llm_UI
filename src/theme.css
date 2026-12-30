@@ -3,61 +3,71 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 
-/* Единая система токенов: объявляем цвета/шрифты в @theme, чтобы Tailwind
-   сгенерировал все утилиты (bg-*, text-*, border-*), а Voice UI Kit читал те же
-   CSS-переменные. Тёмная тема — только переопределение переменных в .dark. */
+/* Engineering Minimalism: графит/бумага, hairline-границы, один сигнальный cyan. */
 @theme {
   --font-sans: "Geist Variable", "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono Variable", "SF Mono", Consolas, "Roboto Mono", monospace;
 
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
+  --color-background: #f2f2ed;
+  --color-foreground: #111315;
+  --color-card: #fbfbf8;
+  --color-card-foreground: #111315;
   --color-popover: #ffffff;
-  --color-popover-foreground: #0f172a;
-  --color-primary: #0284c7;
+  --color-popover-foreground: #111315;
+  --color-primary: #0b6e7f;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #e2e8f0;
-  --color-secondary-foreground: #0f172a;
-  --color-muted: #e2e8f0;
-  --color-muted-foreground: #64748b;
-  --color-accent: #e0f2fe;
-  --color-accent-foreground: #0c4a6e;
-  --color-border: #cbd5e1;
-  --color-input: #cbd5e1;
-  --color-ring: #0ea5e9;
-  --color-agent: #0284c7;
-  --color-client: #6366f1;
+  --color-secondary: #e6e7e1;
+  --color-secondary-foreground: #111315;
+  --color-muted: #e6e7e1;
+  --color-muted-foreground: #62665f;
+  --color-accent: #dff3f5;
+  --color-accent-foreground: #07424c;
+  --color-border: #d2d4cc;
+  --color-input: #c3c6bd;
+  --color-ring: #0b6e7f;
+  --color-agent: #0b6e7f;
+  --color-client: #111315;
   --color-destructive: #dc2626;
+  --color-active: #0b6e7f;
+  --color-active-foreground: #ffffff;
+  --color-active-ring: rgb(11 110 127 / 20%);
+  --color-active-accent: rgb(11 110 127 / 10%);
+  --color-inactive: #dc2626;
+  --color-inactive-foreground: #ffffff;
 }
 
 .dark {
-  --color-background: #0b1220;
-  --color-foreground: #e2e8f0;
-  --color-card: #111a2e;
-  --color-card-foreground: #e2e8f0;
-  --color-popover: #111a2e;
-  --color-popover-foreground: #e2e8f0;
-  --color-primary: #38bdf8;
-  --color-primary-foreground: #082f49;
-  --color-secondary: #1e293b;
-  --color-secondary-foreground: #e2e8f0;
-  --color-muted: #1e293b;
-  --color-muted-foreground: #94a3b8;
-  --color-accent: #1e3a5f;
-  --color-accent-foreground: #e0f2fe;
-  --color-border: #273449;
-  --color-input: #334155;
-  --color-ring: #38bdf8;
-  --color-agent: #38bdf8;
-  --color-client: #818cf8;
+  --color-background: #090b0d;
+  --color-foreground: #e6e8e6;
+  --color-card: #0e1114;
+  --color-card-foreground: #e6e8e6;
+  --color-popover: #101418;
+  --color-popover-foreground: #e6e8e6;
+  --color-primary: #22d3ee;
+  --color-primary-foreground: #03272d;
+  --color-secondary: #151a1f;
+  --color-secondary-foreground: #e6e8e6;
+  --color-muted: #151a1f;
+  --color-muted-foreground: #8a949d;
+  --color-accent: #0f2e35;
+  --color-accent-foreground: #a5f3fc;
+  --color-border: #232a31;
+  --color-input: #343d47;
+  --color-ring: #22d3ee;
+  --color-agent: #22d3ee;
+  --color-client: #e6e8e6;
   --color-destructive: #f87171;
+  --color-active: #22d3ee;
+  --color-active-foreground: #03272d;
+  --color-active-ring: rgb(34 211 238 / 20%);
+  --color-active-accent: rgb(34 211 238 / 10%);
+  --color-inactive: #f87171;
+  --color-inactive-foreground: #1f0909;
 }
 
 :root,
 .dark {
-  --ui-background: var(--color-background);
+  --ui-background: var(--color-card);
   --ui-foreground: var(--color-foreground);
   --ui-muted: var(--color-muted);
   --ui-muted-foreground: var(--color-muted-foreground);
@@ -68,23 +78,23 @@
   --ui-destructive: var(--color-destructive);
   --ui-ring: var(--color-ring);
   --ui-ring-border: var(--color-ring);
-  --ui-radius: 0.75rem;
+  --ui-radius: 0.5rem;
   --ui-spacing: 0.25rem;
   --ui-font-size: 0.875rem;
   --ui-line-height: 1.5;
   --ui-font-sans: var(--font-sans);
   --ui-font-mono: var(--font-mono);
-  --ui-shadow: 0 18px 50px -12px rgb(15 23 42 / 0.35);
+  --ui-shadow: 0 24px 70px -24px rgb(0 0 0 / 0.45);
 }
 
 :root {
-  --ui-overlay: rgb(15 23 42 / 0.45);
+  --ui-overlay: rgb(17 19 21 / 0.35);
   color-scheme: light;
 }
 
 .dark {
-  --ui-overlay: rgb(2 6 23 / 0.68);
-  --ui-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.65);
+  --ui-overlay: rgb(2 5 8 / 0.72);
+  --ui-shadow: 0 24px 70px -24px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
@@ -99,4 +109,84 @@ body {
   background-color: var(--color-background);
   color: var(--color-foreground);
   overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-primary) 35%, transparent);
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-border) 34%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-border) 34%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 36px 36px;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.85), transparent 78%);
+}
+
+.blueprint-dots {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-border) 70%, transparent) 0.7px,
+    transparent 0.7px
+  );
+  background-size: 14px 14px;
+}
+
+::view-transition-old(.vt-panel-out),
+::view-transition-new(.vt-panel-in) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+::view-transition-old(.vt-panel-out) {
+  animation-name: vt-panel-out;
+}
+
+::view-transition-new(.vt-panel-in) {
+  animation-name: vt-panel-in;
+}
+
+@keyframes vt-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vt-panel-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(10px) scale(0.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
