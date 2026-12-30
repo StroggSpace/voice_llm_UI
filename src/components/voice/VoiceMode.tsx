@@ -152,7 +152,7 @@ function VoiceControls({ session }: { session: VoiceSession }) {
       variants={CONTROLS_VARIANTS}
       initial="hidden"
       animate="visible"
-      className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-safe-voice pt-2"
+      className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-4 pt-2"
     >
       <VoiceControlState session={session} />
       <CloseVoiceButton active={active} onClose={() => void session.handleClose()} />

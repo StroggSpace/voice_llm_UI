@@ -29,12 +29,6 @@
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           document.documentElement.classList.toggle("dark", dark);
           document.documentElement.classList.toggle("light", !dark);
-          if (
-            window.matchMedia("(display-mode: standalone)").matches ||
-            window.navigator.standalone === true
-          ) {
-            document.documentElement.classList.add("pwa-standalone");
-          }
         } catch (error) {}
       })();
     </script>

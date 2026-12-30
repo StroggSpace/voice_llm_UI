@@ -124,7 +124,7 @@ function ChatComposer({
 
   return (
     <form onSubmit={handleSubmit} className="shrink-0">
-      <ScreenColumn className="pb-safe-bar pt-1.5">
+      <ScreenColumn className="pb-3 pt-1.5">
         <div className={COMPOSER_SHELL_CLASS}>
           <Textarea
             ref={textareaRef}

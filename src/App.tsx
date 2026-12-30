@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { WORKSPACE_COPY } from "./config/app";
 import { useAuth, type AuthState } from "./hooks/useAuth";
-import { useMobileViewport } from "./hooks/useMobileViewport";
 import { useNativeZoomLock } from "./hooks/useNativeZoomLock";
 import { LoginScreen } from "./components/LoginScreen";
 import { NotificationCenter } from "./components/NotificationCenter";
@@ -52,12 +51,11 @@ function AuthGate({ auth, onRetry, onLoginSuccess, onLogout }: AuthGateProps) {
 }
 
 export default function App() {
-  useMobileViewport();
   useNativeZoomLock();
   const { auth, retry, handleLoginSuccess, handleLogout } = useAuth();
 
   return (
-    <div className="flex h-app min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <PwaStatus />
       <NotificationCenter />
       <AuthGate

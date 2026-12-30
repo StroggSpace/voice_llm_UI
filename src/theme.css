@@ -133,12 +133,33 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  overscroll-behavior: none;
+}
+
+/* Каркас окна: safe-area учитывается один раз снаружи, клавиатуру ресайзит
+   viewport meta (interactive-widget=resizes-content), без JS-подгонки высоты. */
+.app-frame {
+  padding:
+    max(0.75rem, env(safe-area-inset-top, 0px))
+    max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+@media (min-width: 1024px) {
+  .app-frame {
+    gap: 1rem;
+    padding:
+      max(1rem, env(safe-area-inset-top, 0px))
+      max(1rem, env(safe-area-inset-right, 0px))
+      max(1rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
 }
 
 /* Окно страницы: на мобильном сдвигается вправо, открывая меню под собой. */
@@ -168,12 +189,9 @@ html {
 }
 
 body {
-  position: fixed;
-  inset: 0;
   margin: 0;
   background-color: var(--color-background);
   color: var(--color-foreground);
-  overscroll-behavior: none;
   /* Обычный скролл разрешён, double-tap zoom убран; pinch гасит useNativeZoomLock. */
   touch-action: manipulation;
   -webkit-font-smoothing: antialiased;
@@ -220,17 +238,11 @@ svg {
 }
 
 [data-slot="dialog-content"] {
-  max-height: calc(var(--app-height, 100dvh) - 2rem);
+  max-height: calc(100dvh - 2rem);
 }
 
 [data-slot="dialog-content"] [data-slot="select-content"] {
-  max-height: min(16rem, calc(var(--app-height, 100dvh) - 6rem));
-}
-
-@media (display-mode: standalone) {
-  html.pwa-standalone body {
-    overscroll-behavior: none;
-  }
+  max-height: min(16rem, calc(100dvh - 6rem));
 }
 
 * {
@@ -268,10 +280,6 @@ svg {
 
 /* ─── Утилиты на токенах (вместо произвольных значений в разметке) ───────── */
 
-@utility h-app {
-  height: var(--app-height, 100dvh);
-}
-
 @utility w-orb {
   width: min(68vw, 360px);
 }
@@ -290,14 +298,6 @@ svg {
 
 @utility scale-press {
   scale: 0.98;
-}
-
-@utility pb-safe-bar {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-}
-
-@utility pb-safe-voice {
-  padding-bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
 }
 
 @utility pt-safe-page {

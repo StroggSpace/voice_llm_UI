@@ -23,24 +23,26 @@
 - [x] `screenshots` (narrow 780×1688, wide 2400×1378) для install UI.
 - [x] iOS splash screens: 26 PNG (портрет/ландшафт, светлая/тёмная тема) +
   `apple-touch-startup-image` медиа-запросы.
-- [x] Ранний inline-скрипт выставляет тему и класс `pwa-standalone` до первого рендера.
+- [x] Ранний inline-скрипт выставляет только тему до первого рендера (без классов
+  и JS-детекта standalone).
 - [x] Workbox precache не включает `splash/**` и `screenshots/**` (только статика приложения).
 - [x] Баннер «готово к работе офлайн» убран (приложение требует сеть).
 
 ## Safe areas и layout
 
-- [x] `.app-shell` привязан к `--app-height` (visualViewport) и закреплён `top: 0`
-  (без сдвига по `offsetTop`, чтобы не было рывка), боковые `safe-area-inset-left/right`.
-- [x] Header с `safe-area-inset-top`; main с `safe-area-inset-bottom`.
-- [x] Голосовой полноэкранный режим: header с `safe-area-inset-top`, нижние контролы с
-  `safe-area-inset-bottom`, боковые safe-area отступы; сайдбар учитывает safe-area.
-- [x] LoginScreen: safe padding сверху/снизу, theme-кнопка учитывает верхний inset.
+- [x] Safe-area применяется один раз снаружи: `.app-frame` — `padding` по
+  `env(safe-area-inset-top/right/bottom/left)`, окно страницы уже лежит внутри
+  безопасной зоны (без двойных отступов у композера и голосовых контролов).
+- [x] Мобильный сайдбар (absolute поверх `.app-frame`) имеет собственные
+  safe-area отступы `pt-safe-drawer` / `pb-safe-drawer` / `pl-safe-drawer`.
+- [x] LoginScreen: safe padding сверху/снизу, кнопка темы учитывает верхний inset.
 - [x] NotificationCenter позиционируется ниже safe-area сверху.
-- [x] DialogContent ограничен `calc(var(--app-height) - 2rem)`, скроллится при клавиатуре.
-- [x] `html/body` без прокрутки, `overscroll-behavior: none`; списки/скроллы —
-  `overscroll-contain`.
+- [x] DialogContent ограничен `calc(100dvh - 2rem)`, select-content —
+  `min(16rem, calc(100dvh - 6rem))`.
+- [x] `html/body/#root` без прокрутки, `overscroll-behavior: none`; `body` не
+  `position: fixed`; списки/скроллы — `overscroll-contain`.
 - [x] Проверено: мобильный viewport 390×844 и 390×520 (редуцированная высота) —
-  нет горизонтального overflow, shell/диалог пересчитывают высоту.
+  нет горизонтального overflow, окно и модалки пересчитывают высоту штатно.
 
 ## Запрет нативного зума (iPhone / Safari)
 
@@ -60,10 +62,12 @@
 
 ## Клавиатура и ввод
 
-- [x] `useMobileViewport()` слушает `visualViewport` `resize`, `orientationchange`,
-  `window.resize`; выставляет `--app-height` (порог 2px), `--keyboard-inset`,
-  `data-keyboard-open`; игнорирует pinch-zoom; не двигает shell по `offsetTop`
-  и не вызывает принудительный `scrollIntoView` после фокуса (убраны рывки).
+- [x] Без JS-костылей: нет `useMobileViewport`, `visualViewport`-слушателей,
+  `--app-height`, `--keyboard-inset`, `data-keyboard-open` и `offsetTop`-сдвигов.
+  Высоту задают `interactive-widget=resizes-content` в viewport meta, `h-dvh` у
+  корня приложения и `.app-frame` без фиксированной высоты.
+- [x] `100dvh` у корня и модалок, `html/body/#root` `height: 100%`; клавиатура
+  ресайзит layout viewport, интерфейс не прыгает.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
@@ -84,8 +88,6 @@
 
 ## iPhone / PWA особенности
 
-- [x] Standalone-детект (`display-mode: standalone` / `navigator.standalone`) → класс
-  `pwa-standalone` + ранний скрипт.
 - [x] `navigator.audioSession.type = "play-and-record"` при подключении (если API доступен),
   возврат в `auto` при отключении/ошибке.
 - [x] Screen Wake Lock на время активной голосовой сессии (если API доступен) с
@@ -101,7 +103,7 @@
 - `npm run typecheck` — OK.
 - `npm run build` — OK; manifest и SW пересобраны; splash/screenshots исключены из precache.
 - Chrome DevTools mobile emulation:
-  - `--app-height` реагирует на изменение viewport (844px → 520px);
+  - высота окна следует `100dvh` без JS-переменных (844px → 520px);
   - inputs/select: `font-size: 16px`, высота 44px;
   - пункты бокового меню: 48px; кнопки шапки: 44px;
   - `scrollWidth === innerWidth` (нет горизонтального overflow);

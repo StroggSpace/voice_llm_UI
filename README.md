@@ -10,7 +10,9 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 
 Визуальный язык — **Engineering Minimalism**: графит/бумага, hairline-границы, Geist Mono
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
-Мобильный PWA-слой: `safe-area-inset-*` во всех зонах, `visualViewport`-хук для клавиатуры,
+Мобильный PWA-слой: `safe-area-inset-*` один раз на `.app-frame` (плюс отступы у
+сайдбара/входа/уведомлений), клавиатура — только через viewport meta
+(`interactive-widget=resizes-content`) и `100dvh` без JS-подгонки высоты,
 16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
 `user-scalable=no`, `touch-action: manipulation`, блокировка gesture/pinch-событий в
 `useNativeZoomLock`), touch-таргеты 44px, `default` статус-бар, splash screens,

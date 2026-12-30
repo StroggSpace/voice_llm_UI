@@ -38,7 +38,7 @@ export function AppShell({
   const toggleLabel = sidebarCollapsed ? SIDEBAR_COPY.expand : SIDEBAR_COPY.collapse;
 
   return (
-    <div className="relative flex h-app overflow-hidden bg-background p-3 lg:gap-4 lg:p-4">
+    <div className="app-frame relative flex min-h-0 flex-1 overflow-hidden bg-background">
       <aside
         aria-label={SIDEBAR_COPY.ariaLabel}
         className={cn(
