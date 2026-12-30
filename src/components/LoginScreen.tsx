@@ -43,7 +43,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   };
 
   return (
-    <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-background px-4 py-10 text-foreground">
+    <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain bg-background px-4 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.5rem))] text-foreground">
       <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">
         <ThemeMenu />
       </div>

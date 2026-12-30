@@ -5,6 +5,7 @@ import { NotificationCenter } from "./components/NotificationCenter";
 import { PwaStatus } from "./components/PwaStatus";
 import { fetchSession, logout } from "./lib/api";
 import { dismissAllNotifications } from "./lib/notifications";
+import { useMobileViewport } from "./lib/viewport";
 
 // Рабочее пространство грузится после входа: экран логина остаётся лёгким,
 // а PWA кеширует чанк для офлайна.
@@ -31,6 +32,7 @@ function describeError(error: unknown): string {
 }
 
 export default function App() {
+  useMobileViewport();
   const [auth, setAuth] = useState<AuthState>({ status: "loading" });
 
   const applySession = useCallback((authenticated: boolean) => {
@@ -73,7 +75,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="app-shell flex min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <PwaStatus />
       <NotificationCenter />
 

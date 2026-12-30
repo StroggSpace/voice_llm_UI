@@ -195,7 +195,7 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
   return (
     <Dialog open onOpenChange={(next: boolean) => { if (!next) onClose(); }}>
       <DialogBackdrop className="bg-slate-900/45 backdrop-blur-[2px]" />
-      <DialogContent className="w-[min(28rem,calc(100%-2rem))] gap-4">
+      <DialogContent className="max-h-[calc(var(--app-height,100dvh)-2rem)] w-[min(28rem,calc(100%-2rem))] gap-4 overflow-y-auto overscroll-contain">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -208,7 +208,7 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
           </div>
           <DialogClose
             aria-label="Закрыть настройки"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             ×
           </DialogClose>

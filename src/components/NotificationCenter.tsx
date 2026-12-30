@@ -97,7 +97,7 @@ function NotificationCard({
                 <Button
                   key={action.label}
                   type="button"
-                  className={`${BTN_SECONDARY} h-7 rounded-md px-2.5 text-xs`}
+                  className={`${BTN_SECONDARY} h-10 rounded-md px-3 text-xs`}
                   onClick={() => {
                     void action.onClick();
                     onDismiss(notification.id);
@@ -114,7 +114,7 @@ function NotificationCard({
             type="button"
             aria-label="Закрыть уведомление"
             title="Закрыть"
-            className="-mr-0.5 -mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-base leading-none text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+            className="-mr-1.5 -mt-1.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-xl leading-none text-muted-foreground transition hover:bg-secondary hover:text-foreground"
             onClick={() => onDismiss(notification.id)}
           >
             ×

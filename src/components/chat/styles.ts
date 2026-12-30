@@ -7,10 +7,10 @@ export const SECTION_LABEL =
   "font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground";
 
 export const INPUT_CLASS =
-  "h-auto w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50";
+  "h-auto min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm";
 
 export const BTN_BASE =
-  "inline-flex h-auto items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-auto min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const BTN_PRIMARY = `${BTN_BASE} border-transparent bg-primary text-primary-foreground hover:opacity-90`;
 
@@ -21,7 +21,7 @@ export const BTN_GHOST = `${BTN_BASE} border-transparent bg-transparent text-mut
 export const BTN_DANGER = `${BTN_BASE} border-transparent bg-red-600 text-white hover:bg-red-700`;
 
 export const HEADER_ICON_BTN =
-  "relative inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card p-0 text-muted-foreground transition hover:border-border hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card p-0 text-muted-foreground transition hover:border-border hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const PANEL_CLASS =
   "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/80 bg-card text-card-foreground shadow-sm";

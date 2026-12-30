@@ -41,6 +41,24 @@ interface AssistantAppProps {
 
 type MobileView = "chat" | "tasks" | "task";
 
+interface ShortcutParams {
+  voice: boolean;
+  tasks: boolean;
+  settings: boolean;
+}
+
+function readInitialShortcut(): ShortcutParams {
+  if (typeof window === "undefined") {
+    return { voice: false, tasks: false, settings: false };
+  }
+  const params = new URLSearchParams(window.location.search);
+  return {
+    voice: params.get("action") === "voice",
+    tasks: params.get("view") === "tasks",
+    settings: params.get("settings") === "1",
+  };
+}
+
 function describeError(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof TypeError) {
@@ -115,10 +133,13 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   const [selectedStatuses, setSelectedStatuses] = useState<TaskStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<MobileView>("chat");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcut] = useState(readInitialShortcut);
+  const [mobileView, setMobileView] = useState<MobileView>(() =>
+    shortcut.tasks ? "tasks" : "chat",
+  );
+  const [settingsOpen, setSettingsOpen] = useState(shortcut.settings);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(shortcut.voice);
   const outcomesRef = useRef<Map<string, string | null>>(new Map());
   const tasksInitializedRef = useRef(false);
   const mountedRef = useRef(true);
@@ -227,6 +248,20 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   useEffect(() => {
     refreshRef.current = refresh;
   }, [refresh]);
+
+  useEffect(() => {
+    if (shortcut.voice || shortcut.tasks || shortcut.settings) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("action");
+      url.searchParams.delete("view");
+      url.searchParams.delete("settings");
+      window.history.replaceState(
+        null,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    }
+  }, [shortcut]);
 
   useEffect(() => {
     const initial = window.setTimeout(() => void refresh(), 0);
@@ -448,7 +483,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
         className="blueprint-grid pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-70"
       />
 
-      <header className="relative z-10 shrink-0 border-b border-border/80 bg-background/90 backdrop-blur">
+      <header className="relative z-10 shrink-0 border-b border-border/80 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <img
@@ -505,7 +540,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
               aria-label="Выйти"
               title="Выйти"
               onClick={() => void onLogout()}
-              className={`${HEADER_ICON_BTN} w-auto gap-1.5 px-2.5`}
+              className="relative inline-flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-card px-2.5 text-muted-foreground transition hover:border-border hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <LogoutIcon />
               <span className="hidden text-xs font-medium md:inline">Выйти</span>
@@ -531,7 +566,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
               >
                 <TabsTab
                   value="chat"
-                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
                 >
                   Диалог
                   {pendingCount > 0 ? (
@@ -542,7 +577,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
                 </TabsTab>
                 <TabsTab
                   value="tasks"
-                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
                 >
                   Задачи
                   {tasks.length > 0 ? (
@@ -552,7 +587,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
                 <TabsTab
                   value="task"
                   disabled={!pinnedTask}
-                  className="inline-flex h-auto items-center justify-center rounded-md border-0 bg-transparent px-2 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-disabled:opacity-40 data-selected:bg-primary data-selected:text-primary-foreground"
+                  className="inline-flex min-h-11 items-center justify-center rounded-md border-0 bg-transparent px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-disabled:opacity-40 data-selected:bg-primary data-selected:text-primary-foreground"
                 >
                   Задача
                 </TabsTab>

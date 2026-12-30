@@ -30,7 +30,7 @@ const STATUS_FILTERS: { value: TaskStatus; label: string }[] = [
 ];
 
 const FILTER_CHIP_CLASS =
-  "h-auto rounded-md border border-border/80 bg-transparent px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
+  "h-auto min-h-11 rounded-md border border-border/80 bg-transparent px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground transition hover:bg-secondary data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground";
 
 /** Список задач-сессий executor с фильтром по статусам и закреплением. */
 export function TasksPanel({
@@ -99,7 +99,7 @@ export function TasksPanel({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-2.5">
         {tasks.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-5 text-center">
             <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">

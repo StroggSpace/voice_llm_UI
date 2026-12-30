@@ -53,6 +53,19 @@ const CONNECT_LABELS: ConnectButtonStateContent = {
   error: { children: "Ошибка", variant: "destructive" },
 };
 
+type AudioSessionNavigator = Navigator & {
+  audioSession?: { type: string };
+};
+
+function setAudioSessionType(type: "auto" | "play-and-record"): void {
+  try {
+    const session = (navigator as AudioSessionNavigator).audioSession;
+    if (session) session.type = type;
+  } catch {
+    // Audio Session API доступен не во всех браузерах
+  }
+}
+
 function MicIcon() {
   return (
     <svg
@@ -217,22 +230,61 @@ function VoiceInner({
   const orb = useVoiceOrbSignal(Boolean(shownError));
   const stateLabel = ORB_STATE_LABELS[orb.state];
 
+  useEffect(() => {
+    if (!isConnected) return;
+    let sentinel: WakeLockSentinel | null = null;
+    let disposed = false;
+
+    const acquire = async () => {
+      if (disposed || document.visibilityState !== "visible" || !("wakeLock" in navigator)) {
+        return;
+      }
+      try {
+        sentinel = await navigator.wakeLock.request("screen");
+      } catch {
+        // wake lock может быть запрещён политикой/энергосбережением
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void acquire();
+      }
+    };
+
+    void acquire();
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", handleVisibility);
+      void sentinel?.release().catch(() => undefined);
+    };
+  }, [isConnected]);
+
   const connect = async () => {
     setLocalError(null);
+    setAudioSessionType("play-and-record");
     try {
       if (client.needsInit()) {
         await client.initDevices();
       }
     } catch {
+      setAudioSessionType("auto");
       setLocalError("Не удалось получить доступ к микрофону. Разрешите доступ в браузере.");
       return;
     }
-    await handleConnect?.();
+    try {
+      await handleConnect?.();
+    } catch (err) {
+      setAudioSessionType("auto");
+      throw err;
+    }
   };
 
   const disconnect = async () => {
     setLocalError(null);
     await handleDisconnect?.();
+    setAudioSessionType("auto");
   };
 
   return (
@@ -261,7 +313,7 @@ function VoiceInner({
       <Drawer open={open} onOpenChange={onOpenChange} side="right" preventEdgeSwipe>
         <DrawerBackdrop className="bg-black/55 backdrop-blur-[2px]" />
         <DrawerContent className="w-[27rem] max-w-[94vw] gap-0 border-l border-border bg-card p-0 text-card-foreground shadow-2xl">
-          <header className="flex items-start justify-between gap-3 border-b border-border/80 px-4 py-3.5">
+          <header className="flex items-start justify-between gap-3 border-b border-border/80 pb-3.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,calc(env(safe-area-inset-top)+0.5rem))]">
             <div className="min-w-0">
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 Voice Console / 01
@@ -275,7 +327,7 @@ function VoiceInner({
             </div>
             <DrawerClose
               aria-label="Закрыть голосовой диалог"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-transparent p-0 text-xl leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               ×
             </DrawerClose>
@@ -289,7 +341,7 @@ function VoiceInner({
               <span className="min-w-0 break-words">{shownError}</span>
               <Button
                 type="button"
-                className="h-auto shrink-0 rounded-md border border-current bg-transparent px-2 py-1 text-xs text-current hover:bg-red-500/10"
+                className="h-auto min-h-10 shrink-0 rounded-md border border-current bg-transparent px-3 py-2 text-xs text-current hover:bg-red-500/10"
                 onClick={() => void connect()}
               >
                 Повторить
@@ -336,12 +388,12 @@ function VoiceInner({
                 clientLabel="Вы"
                 noTextInput
                 textRenderMode="karaoke"
-                classNames={{ container: "h-full" }}
+                classNames={{ container: "h-full overscroll-contain" }}
               />
             )}
           </div>
 
-          <footer className="shrink-0 border-t border-border/80 bg-card px-4 py-3">
+          <footer className="shrink-0 border-t border-border/80 bg-card pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.5rem))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3">
             <ControlBar className="w-full [&>div]:items-center [&>div]:justify-center">
               <UserAudioControl size="lg" />
               <ConnectButton

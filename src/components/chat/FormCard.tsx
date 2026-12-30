@@ -205,11 +205,11 @@ export function FormCard({ form, busy, onReply, onCancel }: FormCardProps) {
                       return (
                         <label
                           key={option.value}
-                          className="flex cursor-pointer items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm hover:bg-secondary/50"
+                          className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm hover:bg-secondary/50"
                         >
                           <input
                             type="checkbox"
-                            className="mt-0.5 size-4 accent-[var(--color-primary)]"
+                            className="mt-0.5 size-5 accent-[var(--color-primary)]"
                             checked={checked}
                             disabled={busy}
                             onChange={(event) =>
@@ -247,12 +247,12 @@ export function FormCard({ form, busy, onReply, onCancel }: FormCardProps) {
                       return (
                         <label
                           key={option.value}
-                          className="flex cursor-pointer items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm hover:bg-secondary/50"
+                          className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm hover:bg-secondary/50"
                         >
                           <input
                             type="radio"
                             name={`${form.id}-${field.key}`}
-                            className="mt-0.5 size-4 accent-[var(--color-primary)]"
+                            className="mt-0.5 size-5 accent-[var(--color-primary)]"
                             checked={checked}
                             disabled={busy}
                             onChange={() => setSingle(field.key, option.value)}
@@ -292,7 +292,7 @@ export function FormCard({ form, busy, onReply, onCancel }: FormCardProps) {
                       type="button"
                       disabled={busy}
                       onClick={() => setSingle(field.key, option.value)}
-                      className={`rounded-lg border px-4 py-1.5 text-sm transition disabled:opacity-50 ${
+                      className={`min-h-11 rounded-lg border px-5 py-2 text-sm transition disabled:opacity-50 ${
                         state.single[field.key] === option.value
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-card text-foreground hover:bg-secondary"

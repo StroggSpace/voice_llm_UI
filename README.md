@@ -9,6 +9,10 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 
 Визуальный язык — **Engineering Minimalism**: графит/бумага, hairline-границы, Geist Mono
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
+Мобильный PWA-слой: `safe-area-inset-*` во всех зонах, `visualViewport`-хук для клавиатуры,
+16px-поля без iOS-зума, touch-таргеты 44px, `default` статус-бар, splash screens,
+manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
+Чек-лист и самопроверка — `docs/PWA_MOBILE_CHECKLIST.md`.
 
 После входа открывается единое рабочее пространство ассистента: диалог с оркестратором,
 панель задач-исполнителей с фильтрами, панель закреплённой задачи, голосовой диалог в
@@ -115,6 +119,9 @@ src/components/LoginScreen.tsx   вход по коду на примитива�
 src/components/AssistantApp.tsx  единое пространство: шапка, опрос, задачи,
                                  палитра, мобильные вкладки, голос и настройки
 src/lib/notifications.ts        стор единого центра уведомлений
+src/lib/viewport.ts             visualViewport-хук (клавиатура, safe areas, standalone)
+public/splash/                  iOS apple-touch-startup-image (светлая/тёмная тема)
+public/screenshots/             screenshots для manifest install UI
 src/components/NotificationCenter.tsx  стек уведомлений (Motion, PWA/сеть/сервис/задачи)
 src/components/voice/VoiceControl.tsx  кнопка микрофона + Voice Console Drawer
                                  (PipecatAppBase + Voice UI Kit + ASCII Orb)

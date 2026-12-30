@@ -80,7 +80,7 @@ export function CommandPalette({ open, onOpenChange, actions }: CommandPalettePr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
-      <DialogContent className="w-[min(32rem,calc(100%-2rem))] gap-0 overflow-hidden p-0">
+      <DialogContent className="max-h-[calc(var(--app-height,100dvh)-2rem)] w-[min(32rem,calc(100%-2rem))] gap-0 overflow-hidden p-0">
         <DialogTitle className="sr-only">Команды</DialogTitle>
         <DialogDescription className="sr-only">
           Быстрый переход по разделам и действия ассистента
@@ -105,7 +105,7 @@ export function CommandPalette({ open, onOpenChange, actions }: CommandPalettePr
             <CommandInput
               aria-label="Поиск команд"
               placeholder="Команда или действие…"
-              className="h-11 w-full border-0 bg-transparent px-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0"
+              className="h-12 w-full border-0 bg-transparent px-0 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0 sm:text-sm"
             />
           </div>
           <CommandEmpty className="p-4 text-center text-sm text-muted-foreground">
@@ -121,7 +121,7 @@ export function CommandPalette({ open, onOpenChange, actions }: CommandPalettePr
                   key={item.value}
                   value={item.value}
                   shortcut={item.shortcut}
-                  className="cursor-pointer rounded-lg px-2.5 py-2 text-sm text-foreground data-highlighted:bg-secondary"
+                  className="flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 py-2 text-sm text-foreground data-highlighted:bg-secondary"
                 >
                   <span>{item.label}</span>
                 </CommandItem>
@@ -136,7 +136,7 @@ export function CommandPalette({ open, onOpenChange, actions }: CommandPalettePr
                 <CommandItem
                   key={item.value}
                   value={item.value}
-                  className="cursor-pointer rounded-lg px-2.5 py-2 text-sm text-foreground data-highlighted:bg-secondary"
+                  className="flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 py-2 text-sm text-foreground data-highlighted:bg-secondary"
                 >
                   <span>{item.label}</span>
                 </CommandItem>
@@ -146,7 +146,7 @@ export function CommandPalette({ open, onOpenChange, actions }: CommandPalettePr
             <CommandGroup>
               <CommandItem
                 value="logout"
-                className="cursor-pointer rounded-lg px-2.5 py-2 text-sm text-red-600 data-highlighted:bg-secondary dark:text-red-400"
+                className="flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 py-2 text-sm text-red-600 data-highlighted:bg-secondary dark:text-red-400"
               >
                 <span>Выйти</span>
               </CommandItem>

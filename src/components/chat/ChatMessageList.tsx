@@ -42,7 +42,7 @@ export function ChatMessageList({ messages, empty, className }: ChatMessageListP
   return (
     <div
       ref={containerRef}
-      className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-5 ${className ?? ""}`}
+      className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${className ?? ""}`}
     >
       {messages.map((message, index) => {
         const isUser = message.role === "user";

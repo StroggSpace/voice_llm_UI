@@ -203,7 +203,7 @@ export function ChatPanel({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="flex max-h-[48%] flex-col gap-3 overflow-y-auto border-t border-border/80 bg-background/50 p-3 sm:p-4"
+            className="flex max-h-[48%] flex-col gap-3 overflow-y-auto overscroll-contain border-t border-border/80 bg-background/50 p-3 sm:p-4"
           >
             {chat.pending_forms.map((form) => (
               <FormCard
@@ -238,8 +238,10 @@ export function ChatPanel({
             disabled={inputDisabled}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={handleKeyDown}
+            enterKeyHint="send"
+            autoCapitalize="sentences"
             placeholder={blockedReason ?? "Напишите сообщение…"}
-            className="min-h-[52px] w-full resize-none bg-transparent px-1.5 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-[52px] w-full resize-none bg-transparent px-1.5 py-1.5 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
             aria-label="Сообщение ассистенту"
           />
           <div className="flex items-center justify-between gap-2 px-0.5 pb-0.5">
@@ -253,14 +255,14 @@ export function ChatPanel({
                   aria-label="Открыть голосовой диалог"
                   title="Голосовой диалог"
                   onClick={onOpenVoice}
-                  className={`${BTN_SECONDARY} size-9 shrink-0 rounded-lg p-0`}
+                  className={`${BTN_SECONDARY} size-11 shrink-0 rounded-lg p-0`}
                 >
                   <MicIcon />
                 </Button>
               ) : null}
               <Button
                 type="submit"
-                className={`${BTN_PRIMARY} h-9 shrink-0 rounded-lg px-3.5`}
+                className={`${BTN_PRIMARY} h-11 shrink-0 rounded-lg px-3.5`}
                 disabled={inputDisabled || !text.trim()}
               >
                 {sending ? "Отправка…" : "Отправить"}

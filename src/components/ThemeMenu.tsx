@@ -21,7 +21,13 @@ export function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" isIcon aria-label="Тема оформления">
+        <Button
+          variant="ghost"
+          size="sm"
+          isIcon
+          aria-label="Тема оформления"
+          className="size-11"
+        >
           <svg
             width="18"
             height="18"
