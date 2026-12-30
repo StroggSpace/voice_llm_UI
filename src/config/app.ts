@@ -1,6 +1,6 @@
 /** Базовые константы приложения: название, иконки, опрос, query-параметры. */
 export const APP_CONFIG = {
-  name: "Ассистент",
+  name: "Voice_LLM",
   title: "Голосовой ассистент",
   iconSrc: "/icons/icon-192.png",
   locale: "ru-RU",
@@ -27,12 +27,4 @@ export const WORKSPACE_COPY = {
   offlineError: "Нет связи с сервером. Проверьте подключение к сети.",
   menuOpen: "Открыть меню",
   menuTitle: "Меню",
-  status: {
-    loading: "Загрузка…",
-    pendingForm: "Нужен ответ на вопрос",
-    pendingPermission: "Нужно подтверждение",
-    running: "Ассистент отвечает…",
-    voice: "Голосовой режим",
-    online: "На связи",
-  },
 } as const;

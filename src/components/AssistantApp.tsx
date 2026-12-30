@@ -10,7 +10,6 @@ import { useAssistantData } from "../hooks/useAssistantData";
 import { useAssistantNavigation } from "../hooks/useAssistantNavigation";
 import type { ChatData } from "../lib/api";
 import { notify } from "../lib/notifications";
-import { getWorkspaceStatus } from "../lib/utils/workspace";
 import { AppShell } from "./layout/AppShell";
 import { ChatPage } from "./pages/ChatPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -174,11 +173,6 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
 
   const pinnedTask = data.chat?.pinned_task ?? null;
   const showTaskView = navigation.taskViewOpen && pinnedTask !== null;
-  const status = getWorkspaceStatus(
-    data.chat,
-    navigation.page === "voice",
-    WORKSPACE_COPY.status,
-  );
 
   return (
     <AppShell
@@ -191,8 +185,6 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
       renderSidebar={(collapsed) => (
         <Sidebar
           page={navigation.page}
-          statusText={status.text}
-          statusActive={status.active}
           tasksCount={data.tasks.length}
           collapsed={collapsed}
           onNavigate={navigation.openPage}

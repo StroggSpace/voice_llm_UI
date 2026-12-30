@@ -17,24 +17,17 @@ import {
   NAV_BUTTON_BASE,
   NAV_BUTTON_INACTIVE,
   SIDEBAR_PANEL_CLASS,
-  StatusDot,
 } from "./ui";
 
 interface SidebarProps {
   page: AppPage;
-  statusText: string;
-  statusActive: boolean;
   tasksCount: number;
   collapsed: boolean;
   onNavigate: (page: AppPage) => void;
   onLogout: () => void | Promise<void>;
 }
 
-function SidebarBrand({
-  collapsed,
-  statusText,
-  statusActive,
-}: Pick<SidebarProps, "collapsed" | "statusText" | "statusActive">) {
+function SidebarBrand({ collapsed }: Pick<SidebarProps, "collapsed">) {
   if (collapsed) {
     return (
       <img
@@ -51,13 +44,9 @@ function SidebarBrand({
         alt=""
         className="size-10 rounded-xl border border-border/70"
       />
-      <div className="min-w-0">
-        <p className="text-lg font-semibold tracking-tight">{APP_CONFIG.name}</p>
-        <div className="mt-0.5 flex items-center gap-1.5 font-mono text-2xs uppercase tracking-label text-muted-foreground">
-          <StatusDot active={statusActive} />
-          <span className="truncate">{statusText}</span>
-        </div>
-      </div>
+      <p className="min-w-0 truncate text-lg font-semibold tracking-tight">
+        {APP_CONFIG.name}
+      </p>
     </div>
   );
 }
@@ -113,8 +102,6 @@ function SidebarNavItem({
 /** Содержимое сайдбара: лого/название, навигация и две круглые кнопки. */
 export function Sidebar({
   page,
-  statusText,
-  statusActive,
   tasksCount,
   collapsed,
   onNavigate,
@@ -122,11 +109,7 @@ export function Sidebar({
 }: SidebarProps) {
   return (
     <div className={cn(SIDEBAR_PANEL_CLASS, collapsed && "items-center")}>
-      <SidebarBrand
-        collapsed={collapsed}
-        statusText={statusText}
-        statusActive={statusActive}
-      />
+      <SidebarBrand collapsed={collapsed} />
 
       <nav
         aria-label={SIDEBAR_COPY.navAriaLabel}

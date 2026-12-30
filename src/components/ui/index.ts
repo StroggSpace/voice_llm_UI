@@ -1,4 +1,4 @@
-export { Badge, StatusDot } from "./Badge";
+export { Badge } from "./Badge";
 export { Button, type ButtonProps } from "./Button";
 export { Card, type CardProps } from "./Card";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";

@@ -99,10 +99,6 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
   muted: "border-border/60 bg-transparent text-muted-foreground",
 };
 
-export const STATUS_DOT_BASE = "inline-block size-1.5 shrink-0 rounded-hairline";
-export const STATUS_DOT_ACTIVE = "animate-pulse bg-primary";
-export const STATUS_DOT_IDLE = "bg-success";
-
 // ─── Typography ──────────────────────────────────────────────────────────────
 
 export const SECTION_LABEL_CLASS =
