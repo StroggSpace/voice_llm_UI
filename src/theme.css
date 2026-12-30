@@ -133,6 +133,17 @@ body,
   overscroll-behavior: none;
 }
 
+/* iOS standalone cold-start quirk: 100%/100dvh is shorter than the screen by
+   the top safe-area inset (WebKit #237961), leaving a bottom band. In the
+   installed PWA 100vh is the full physical screen; browser tabs keep 100%. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root {
+    height: 100vh;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

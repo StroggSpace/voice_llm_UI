@@ -33,8 +33,10 @@
 - [x] `.app-frame`: safe-area top/left/right + `12px` снизу; окно страницы остаётся
   скруглённой рамкой (`rounded-window`) со всех углов.
 - [x] `safe-area-inset-bottom` применяется внутри `.app-window` как `padding-bottom`.
-- [x] `html/body/#root` — `height: 100%`, корень приложения — `h-full`; никаких
-  `100vh`/`--app-height` override и JS-подгонки высоты нет.
+- [x] `html/body/#root` — `height: 100%`, в `display-mode: standalone/fullscreen` —
+  `height: 100vh` (лечит iOS cold-start viewport, WebKit #237961: `100%`/`100dvh`
+  короче экрана на safe-area сверху и даёт пустую полосу снизу). Корень приложения —
+  `h-full`; `--app-height` и JS-подгонки высоты нет.
 - [x] Мобильный сайдбар (absolute поверх `.app-frame`) имеет собственные
   safe-area отступы `pt-safe-drawer` / `pb-safe-drawer` / `pl-safe-drawer`.
 - [x] LoginScreen: safe padding сверху/снизу, кнопка темы учитывает верхний inset.

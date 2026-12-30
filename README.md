@@ -12,8 +12,9 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
 Мобильный PWA-слой: `.app-frame` учитывает safe-area сверху/по бокам и даёт 12px
 снизу, окно остаётся скруглённой рамкой с `safe-area-inset-bottom` внутри `.app-window`
-(плюс отступы у сайдбара/входа/уведомлений), высота — стандартные `100%` без JS-хуков.
-Клавиатура и запрет зума задаются одним viewport meta в `index.html`
+(плюс отступы у сайдбара/входа/уведомлений), высота — `100%` в браузере и `100vh`
+в `display-mode: standalone/fullscreen` (лечит iOS cold-start viewport, WebKit #237961),
+без JS-хуков. Клавиатура и запрет зума задаются одним viewport meta в `index.html`
 (`maximum-scale=1`, `user-scalable=no`, `viewport-fit=cover`,
 `interactive-widget=resizes-content`), плюс `touch-action: manipulation` и
 16px-поля без iOS-зума; никаких visualViewport/gesture-хуков и `--app-height` нет.
