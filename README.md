@@ -48,6 +48,9 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 | `POST` | `/api/forms/{id}/reply` | `{answer: {...}}` → ответ на уточняющие вопросы из чата |
 | `POST` | `/api/forms/{id}/cancel` | `{message?}` → отменить форму |
 | `POST` | `/api/permissions/{id}/reply` | `{decision: "once"\|"always"\|"reject"}` → подтвердить/отклонить действие executor из чата |
+| `GET` | `/api/settings` | runtime-настройки голоса (голос Silero, VAD stop, idle timeout), дефолты и допустимые опции |
+| `PATCH` | `/api/settings` | изменить subset настроек голоса; валидация allowlist/диапазонов |
+| `POST` | `/api/settings/reset` | сбросить runtime-настройки к значениям из `.env` |
 
 Вход полностью нарисован во фронтенде (`LoginScreen`); HTML-формы на бэкенде нет.
 Секретов в JS-бандле нет: cookie HttpOnly, WS-тикет выдаётся сервером на сессию.
@@ -90,6 +93,7 @@ src/components/VoiceApp.tsx      PipecatAppBase + WebSocketTransport + UI Kit
 src/components/ChatApp.tsx       текстовый режим: опрос, шапка, уведомления, вкладки
 src/components/chat/             TasksPanel, ChatPanel, PinnedTaskPanel,
                                  FormCard, PermissionCard, ChatMessageList, styles
+src/components/SettingsDialog.tsx модалка настроек голоса (голос, VAD, idle timeout)
 src/components/ThemeMenu.tsx     выбор темы (светлая/тёмная/системная)
 src/components/PwaStatus.tsx     баннеры офлайна/обновления/готовности к офлайну
 src/theme.css              токены Voice UI Kit + Tailwind 4

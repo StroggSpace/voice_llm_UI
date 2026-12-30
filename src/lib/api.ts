@@ -236,3 +236,50 @@ export function replyPermission(
     },
   );
 }
+
+export interface SettingsData {
+  tts_speaker: string;
+  voice_vad_stop_secs: number;
+  voice_idle_timeout_secs: number;
+  options: { tts_speakers: string[] };
+  defaults: {
+    tts_speaker: string;
+    voice_vad_stop_secs: number;
+    voice_idle_timeout_secs: number;
+  };
+  overrides: Partial<{
+    tts_speaker: string;
+    voice_vad_stop_secs: number;
+    voice_idle_timeout_secs: number;
+  }>;
+  active_voice_session: boolean;
+}
+
+export interface SettingsPatch {
+  tts_speaker?: string;
+  voice_vad_stop_secs?: number;
+  voice_idle_timeout_secs?: number;
+}
+
+/** Текущие runtime-настройки голоса (без секретов). */
+export function fetchSettings(): Promise<SettingsData> {
+  return requestJson<SettingsData>("/api/settings");
+}
+
+/** Сохранить изменённые runtime-настройки голоса. */
+export function updateSettings(patch: SettingsPatch): Promise<SettingsData> {
+  return requestJson<SettingsData>("/api/settings", {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(patch),
+  });
+}
+
+/** Сбросить runtime-настройки к значениям из .env. */
+export function resetSettings(): Promise<SettingsData> {
+  return requestJson<SettingsData>("/api/settings/reset", {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: "{}",
+  });
+}
