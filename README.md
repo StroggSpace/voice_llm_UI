@@ -12,15 +12,12 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
 Мобильный PWA-слой: `.app-frame` учитывает safe-area сверху/по бокам и даёт 12px
 снизу, окно остаётся скруглённой рамкой с `safe-area-inset-bottom` внутри `.app-window`
-(плюс отступы у сайдбара/входа/уведомлений), высота корня — `100%`, а в
-`display-mode: standalone/fullscreen` — `100vh` (лечит iOS-квирк холодного старта,
-когда `100dvh`/`100%` короче экрана на safe-area сверху), клавиатура — viewport meta
-(`interactive-widget=resizes-content`) + `useIOSKeyboardViewport` (iOS игнорирует
-`interactive-widget`, WebKit #259770: pre-lift корня до focus на `mousedown`, затем
-`--app-height = visualViewport.height` и scroll-lock страницы, не трогая скролл чата),
-16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
-`user-scalable=no`, `touch-action: manipulation`, блокировка gesture/pinch-событий в
-`useNativeZoomLock`), touch-таргеты 44px, `default` статус-бар, splash screens,
+(плюс отступы у сайдбара/входа/уведомлений), высота — стандартные `100%` без JS-хуков.
+Клавиатура и запрет зума задаются одним viewport meta в `index.html`
+(`maximum-scale=1`, `user-scalable=no`, `viewport-fit=cover`,
+`interactive-widget=resizes-content`), плюс `touch-action: manipulation` и
+16px-поля без iOS-зума; никаких visualViewport/gesture-хуков и `--app-height` нет.
+Touch-таргеты 44px, `default` статус-бар, splash screens,
 manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
 Чек-лист и самопроверка — `docs/PWA_MOBILE_CHECKLIST.md`.
 
@@ -68,8 +65,7 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
   `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,
   `useChatAutoScroll`, `useSettingsController`, `useVoiceSession`, `useOrbSignal`,
-  `useWakeLock`, `useNativeZoomLock`, `useIOSKeyboardViewport`, `usePwaNotifications`
-  и др.), чистые функции — в `src/lib/utils`.
+  `useWakeLock`, `usePwaNotifications` и др.), чистые функции — в `src/lib/utils`.
   Константы, конфиги, тексты и пресеты живут отдельно в `src/config/*`.
 - Единый центр уведомлений (`NotificationCenter` + стор `lib/notifications.ts`):
   PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с

@@ -31,16 +31,10 @@
 ## Safe areas и layout
 
 - [x] `.app-frame`: safe-area top/left/right + `12px` снизу; окно страницы остаётся
-  скруглённой рамкой (`rounded-window`) со всех углов и доходит почти до нижнего края.
-- [x] `safe-area-inset-bottom` применяется внутри `.app-window` как `padding-bottom` —
-  контент не залезает под home indicator, а рамка окна остаётся у края экрана.
-- [x] iOS standalone cold-start bug: WebKit отдаёт `innerHeight = screen.height -
-  safe-area-inset-top`, поэтому `100dvh`/`100%` оставляют пустую полосу снизу высотой
-  со статус-бар. В `@media (display-mode: standalone), (display-mode: fullscreen)`
-  `html/body/#root` получают `height: 100vh` — это полная высота экрана; iOS
-  разворачивает viewport на весь экран. В браузере остаётся `height: 100%`.
-- [x] Корень приложения — `h-full` (100% от `html/body/#root`); окно заполняет
-  полный экран и остаётся скруглённой рамкой.
+  скруглённой рамкой (`rounded-window`) со всех углов.
+- [x] `safe-area-inset-bottom` применяется внутри `.app-window` как `padding-bottom`.
+- [x] `html/body/#root` — `height: 100%`, корень приложения — `h-full`; никаких
+  `100vh`/`--app-height` override и JS-подгонки высоты нет.
 - [x] Мобильный сайдбар (absolute поверх `.app-frame`) имеет собственные
   safe-area отступы `pt-safe-drawer` / `pb-safe-drawer` / `pl-safe-drawer`.
 - [x] LoginScreen: safe padding сверху/снизу, кнопка темы учитывает верхний inset.
@@ -54,43 +48,25 @@
 
 ## Запрет нативного зума (iPhone / Safari)
 
-- [x] `index.html`: `initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0,
-  user-scalable=no` + `viewport-fit=cover`, `interactive-widget=resizes-content`.
+- [x] Один viewport meta в `index.html`:
+  `width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0,
+  user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content`.
+- [x] JS-хуков для зума нет (`useNativeZoomLock` удалён).
 - [x] `body { touch-action: manipulation; }`: обычный скролл работает, double-tap zoom
   убран; `pan-x pan-y` на `html/body` намеренно не ставим (ломает вложенный скролл).
-- [x] `useNativeZoomLock()` (`src/hooks/useNativeZoomLock.ts`, константы в
-  `config/viewport.ts`): `preventDefault()` на `gesturestart`/`gesturechange`/`gestureend`
-  и мультитач-`touchmove` (≥2 касаний); одно-пальцевый скролл не затрагивается.
 - [x] Все текстовые `input`, `textarea`, `select` получают `font-size: 16px`
   (включая landscape на coarse pointer — через `!important`), поэтому iOS не зумит
   страницу при фокусе на поле.
-- [x] Проверено в Chrome DevTools: synthetic `gesturestart` отменяется
-  (`defaultPrevented=true`), мультитач-`touchmove` отменяется, одиночный — нет;
-  `body` computed `touch-action: manipulation`; `input`/`textarea` computed 16px.
 
 ## Клавиатура и ввод
 
-- [x] `interactive-widget=resizes-content` оставлен в viewport meta, но iOS/WebKit его
-  не реализует (WebKit #259770): клавиатура уменьшает `visualViewport`, а layout
-  viewport остаётся полным, из-за чего iOS панорамирует страницу и окно прыгает.
-- [x] `useIOSKeyboardViewport` (только iOS) решает две причины прыжков:
-  1. **Pre-lift до focus**: на `mousedown` (Safari запускает проверку видимости до
-     `focus`) корень заранее сжимается до последней известной высоты над клавиатурой
-     (первый раз — ~48% экрана), поэтому Safari видит инпут уже выше будущей
-     клавиатуры и не скроллит страницу. Если клавиатура не появилась (hardware
-     keyboard), через 1с pre-lift снимается.
-  2. **Синхронизация с visualViewport**: при реальном уменьшении `visualViewport`
-     (порог 80px от `innerHeight` или 140px/15% от `screen.height`) выставляется
-     `--app-height = visualViewport.height` и `data-keyboard-open=true`; при
-     закрытии возвращается CSS-fallback (`100%` в браузере, `100vh` в standalone).
-- [x] Scroll-lock страницы: `window.scrollTo`, `scrollingElement`, `html`, `body`
-  сбрасываются на `mousedown`, `focusin/focusout`, `window scroll` и
-  `visualViewport.scroll` только пока клавиатура активна; внутренний скролл чата не
-  затрагивается. `data-keyboard-open` убирает лишний `safe-area-inset-bottom` у
-  `.app-window`, чтобы не было полосы над клавиатурой.
-- [x] `html/body/#root` — `height: var(--app-height, 100%)`, в
-  `display-mode: standalone/fullscreen` fallback `100vh`; корень приложения `h-full`.
-  Окно остаётся на месте над клавиатурой, без панорамирования и пустых полос.
+- [x] Клавиатура — только через `interactive-widget=resizes-content` в том же
+  viewport meta. JS-хуков (`useIOSKeyboardViewport`, `visualViewport`, pre-lift,
+  scroll-reset, `--app-height`, `data-keyboard-open`) нет — удалены полностью.
+- [x] `html/body/#root` — `height: 100%`, корень приложения `h-full`, `.app-frame`
+  без фиксированной высоты; никаких специальных клавиатурных CSS-правил нет.
+- [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
+  проверены textarea чата и inputs настроек, включая landscape/coarse.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
@@ -126,8 +102,7 @@
 - `npm run typecheck` — OK.
 - `npm run build` — OK; manifest и SW пересобраны; splash/screenshots исключены из precache.
 - Chrome DevTools mobile emulation:
-  - `--app-height` задаётся только на время клавиатуры (iOS), в покое работает
-    CSS-fallback `100%` / `100vh` в standalone;
+  - JS-хуков клавиатуры/зума нет; высота — стандартные `100%`;
   - inputs: `font-size: 16px`, высота 44px;
   - окно на мобильном: скруглённая рамка, bottom = `innerHeight - 12`; сайдбар сдвигает окно на `min(74vw, 20rem)`;
   - пункты бокового меню: 48px; кнопки шапки: 44px;

@@ -128,23 +128,9 @@ html,
 body,
 #root {
   width: 100%;
-  height: var(--app-height, 100%);
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-}
-
-/* iOS standalone cold-start bug: WebKit reports the viewport shorter than the
-   screen by safe-area-inset-top (innerHeight = screen - top inset), so 100%
-   and 100dvh leave a bottom band equal to the status bar. In the installed
-   PWA 100vh is the full physical screen and iOS expands the viewport to it.
-   --app-height is only set by useIOSKeyboardViewport while the keyboard is
-   open; when it closes the 100vh fallback takes over again. */
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  html,
-  body,
-  #root {
-    height: var(--app-height, 100vh);
-  }
 }
 
 html {
@@ -154,7 +140,7 @@ html {
 
 /* Каркас окна: сверху/по бокам safe-area снаружи, снизу окно почти у края
    экрана (12px), а safe-area снизу применяется внутри скруглённого окна.
-   Клавиатуру ресайзит viewport meta (interactive-widget=resizes-content). */
+   Клавиатуру и масштаб решает только viewport meta. */
 .app-frame {
   padding:
     max(0.75rem, env(safe-area-inset-top, 0px))
@@ -167,12 +153,6 @@ html {
   .app-window {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-}
-
-/* The root is already sized to the area above the keyboard, so the home
-   indicator inset must not add an extra band above the keyboard. */
-html[data-keyboard-open="true"] .app-window {
-  padding-bottom: 0;
 }
 
 @media (min-width: 1024px) {
@@ -216,7 +196,7 @@ body {
   margin: 0;
   background-color: var(--color-background);
   color: var(--color-foreground);
-  /* Обычный скролл разрешён, double-tap zoom убран; pinch гасит useNativeZoomLock. */
+  /* Обычный скролл разрешён, double-tap zoom убран. */
   touch-action: manipulation;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
