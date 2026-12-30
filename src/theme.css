@@ -1,5 +1,7 @@
+@import "@ui-sdk/core/layer.css";
 @import "@pipecat-ai/voice-ui-kit/styles";
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
 
 /* Единая система токенов: объявляем цвета/шрифты в @theme, чтобы Tailwind
    сгенерировал все утилиты (bg-*, text-*, border-*), а Voice UI Kit читал те же
@@ -27,6 +29,7 @@
   --color-ring: #0ea5e9;
   --color-agent: #0284c7;
   --color-client: #6366f1;
+  --color-destructive: #dc2626;
 }
 
 .dark {
@@ -49,6 +52,40 @@
   --color-ring: #38bdf8;
   --color-agent: #38bdf8;
   --color-client: #818cf8;
+  --color-destructive: #f87171;
+}
+
+:root,
+.dark {
+  --ui-background: var(--color-background);
+  --ui-foreground: var(--color-foreground);
+  --ui-muted: var(--color-muted);
+  --ui-muted-foreground: var(--color-muted-foreground);
+  --ui-border: var(--color-border);
+  --ui-input: var(--color-input);
+  --ui-primary: var(--color-primary);
+  --ui-primary-foreground: var(--color-primary-foreground);
+  --ui-destructive: var(--color-destructive);
+  --ui-ring: var(--color-ring);
+  --ui-ring-border: var(--color-ring);
+  --ui-radius: 0.75rem;
+  --ui-spacing: 0.25rem;
+  --ui-font-size: 0.875rem;
+  --ui-line-height: 1.5;
+  --ui-font-sans: var(--font-sans);
+  --ui-font-mono: var(--font-mono);
+  --ui-shadow: 0 18px 50px -12px rgb(15 23 42 / 0.35);
+}
+
+:root {
+  --ui-overlay: rgb(15 23 42 / 0.45);
+  color-scheme: light;
+}
+
+.dark {
+  --ui-overlay: rgb(2 6 23 / 0.68);
+  --ui-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.65);
+  color-scheme: dark;
 }
 
 html,

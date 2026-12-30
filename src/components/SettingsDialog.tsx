@@ -1,5 +1,28 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { SpinLoader } from "@pipecat-ai/voice-ui-kit";
+import { Button } from "@ui-sdk/react/button";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
 import {
   ApiError,
   fetchSettings,
@@ -57,11 +80,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,13 +96,8 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
         setLoading(false);
       },
     );
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
-    };
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       cancelled = true;
-      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
@@ -139,10 +152,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
     }
   };
 
-  const handleBackdrop = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) onClose();
-  };
-
   const speakers = data?.options.tts_speakers ?? [
     "aidar",
     "baya",
@@ -150,35 +159,28 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
     "xenia",
     "eugene",
   ];
+  const speakerItems = speakers.map((speaker) => ({
+    value: speaker,
+    label: SPEAKER_LABELS[speaker] ?? speaker,
+  }));
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onMouseDown={handleBackdrop}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="settings-dialog-title"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl"
-      >
-        <div className="mb-3 flex items-start justify-between gap-3">
+    <Dialog open onOpenChange={(next: boolean) => { if (!next) onClose(); }}>
+      <DialogBackdrop className="bg-slate-900/45 backdrop-blur-[2px]" />
+      <DialogContent className="w-[min(28rem,calc(100%-2rem))] gap-4">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="settings-dialog-title" className="text-base font-semibold">
-              Настройки голоса
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <DialogTitle>Настройки голоса</DialogTitle>
+            <DialogDescription className="mt-1">
               Голос, VAD и таймаут пустой сессии
-            </p>
+            </DialogDescription>
           </div>
-          <button
-            type="button"
+          <DialogClose
             aria-label="Закрыть настройки"
-            className="rounded-lg px-2 py-0.5 text-xl leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
-            onClick={onClose}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             ×
-          </button>
+          </DialogClose>
         </div>
 
         {loading ? (
@@ -188,34 +190,39 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
           </div>
         ) : (
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSave(event)}>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="settings-speaker" className="text-sm font-medium">
-                Голос Silero
-              </label>
-              <select
-                id="settings-speaker"
-                className={INPUT_CLASS}
+            <Field name="tts_speaker">
+              <FieldLabel>Голос Silero</FieldLabel>
+              <Select
+                items={speakerItems}
                 value={form.speaker}
-                disabled={busy}
-                onChange={(event) => {
+                onValueChange={(value: string | null) => {
+                  if (!value) return;
                   setSaved(null);
-                  setForm((prev) => ({ ...prev, speaker: event.target.value }));
+                  setForm((prev) => ({ ...prev, speaker: value }));
                 }}
+                disabled={busy}
               >
-                {speakers.map((speaker) => (
-                  <option key={speaker} value={speaker}>
-                    {SPEAKER_LABELS[speaker] ?? speaker}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <SelectTrigger className={INPUT_CLASS}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                  {speakerItems.map((item) => (
+                    <SelectItem
+                      key={item.value}
+                      value={item.value}
+                      className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-sm data-highlighted:bg-secondary"
+                    >
+                      {item.label}
+                      <SelectItemIndicator />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="settings-vad" className="text-sm font-medium">
-                VAD stop, сек
-              </label>
-              <input
-                id="settings-vad"
+            <Field name="voice_vad_stop_secs">
+              <FieldLabel>VAD stop, сек</FieldLabel>
+              <Input
                 type="number"
                 min={0.05}
                 max={2.0}
@@ -228,17 +235,14 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                   setForm((prev) => ({ ...prev, vadStop: event.target.value }));
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <FieldDescription>
                 Тишина после речи, после которой реплика считается законченной (0.05–2.0 с).
-              </p>
-            </div>
+              </FieldDescription>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="settings-idle" className="text-sm font-medium">
-                Idle timeout, сек
-              </label>
-              <input
-                id="settings-idle"
+            <Field name="voice_idle_timeout_secs">
+              <FieldLabel>Idle timeout, сек</FieldLabel>
+              <Input
                 type="number"
                 min={10}
                 max={3600}
@@ -251,12 +255,12 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                   setForm((prev) => ({ ...prev, idleTimeout: event.target.value }));
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <FieldDescription>
                 Пустая голосовая сессия закрывается через это время (10–3600 с).
-              </p>
-            </div>
+              </FieldDescription>
+            </Field>
 
-            <p className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+            <p className="rounded-xl bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
               {data?.active_voice_session
                 ? "Сейчас идёт голосовая сессия — изменения применятся после переподключения."
                 : "Изменения применятся к следующей голосовой сессии."}
@@ -265,7 +269,7 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
             {error ? (
               <p
                 role="alert"
-                className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
               >
                 {error}
               </p>
@@ -273,36 +277,29 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
             {saved ? (
               <p
                 role="status"
-                className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
               >
                 {saved}
               </p>
             ) : null}
 
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
+              <Button
                 type="button"
                 className={BTN_SECONDARY}
                 disabled={busy}
                 onClick={() => void handleReset()}
               >
                 {resetting ? "Сброс…" : "По умолчанию"}
-              </button>
-              <button
-                type="button"
-                className={BTN_SECONDARY}
-                disabled={busy}
-                onClick={onClose}
-              >
-                Закрыть
-              </button>
-              <button type="submit" className={BTN_PRIMARY} disabled={busy}>
+              </Button>
+              <DialogClose className={BTN_SECONDARY}>Закрыть</DialogClose>
+              <Button type="submit" className={BTN_PRIMARY} disabled={busy}>
                 {saving ? "Сохранение…" : "Сохранить"}
-              </button>
+              </Button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

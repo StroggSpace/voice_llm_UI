@@ -1,0 +1,600 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SpinLoader, useTheme } from "@pipecat-ai/voice-ui-kit";
+import { Button } from "@ui-sdk/react/button";
+import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
+import {
+  Toast,
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastRegion,
+  ToastTitle,
+  createToaster,
+} from "@ui-sdk/react/toast";
+import {
+  ApiError,
+  cancelForm,
+  completeTask,
+  fetchChat,
+  fetchTasks,
+  pinTask,
+  reopenTask,
+  replyForm,
+  replyPermission,
+  sendChatMessage,
+  unpinTask,
+  type ChatData,
+  type TaskInfo,
+  type TaskStatus,
+} from "../lib/api";
+import { CommandPalette } from "./CommandPalette";
+import { SettingsDialog } from "./SettingsDialog";
+import { ThemeMenu } from "./ThemeMenu";
+import { VoiceControl } from "./voice/VoiceControl";
+import { ChatPanel } from "./chat/ChatPanel";
+import { PinnedTaskPanel } from "./chat/PinnedTaskPanel";
+import { TasksPanel } from "./chat/TasksPanel";
+import { BTN_SECONDARY, HEADER_ICON_BTN } from "./chat/styles";
+
+interface AssistantAppProps {
+  onLogout: () => void | Promise<void>;
+}
+
+type MobileView = "chat" | "tasks" | "task";
+
+function describeError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof TypeError) {
+    return "Нет связи с сервером. Проверьте подключение к сети.";
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return "Неизвестная ошибка";
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+function SettingsIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5M21 12H9" />
+    </svg>
+  );
+}
+
+/** Единое рабочее пространство ассистента: диалог, задачи, голос, настройки. */
+export function AssistantApp({ onLogout }: AssistantAppProps) {
+  const { setTheme } = useTheme();
+  const [toaster] = useState(() => createToaster());
+  const [chat, setChat] = useState<ChatData | null>(null);
+  const [tasks, setTasks] = useState<TaskInfo[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<TaskStatus[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<MobileView>("chat");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const outcomesRef = useRef<Map<string, string | null>>(new Map());
+  const tasksInitializedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      toaster.dismiss();
+    };
+  }, [toaster]);
+
+  const filterKey = [...selectedStatuses].sort().join(",");
+
+  const refresh = useCallback(async (): Promise<void> => {
+    const statuses = filterKey ? (filterKey.split(",") as TaskStatus[]) : undefined;
+    try {
+      const [chatData, tasksData] = await Promise.all([
+        fetchChat(),
+        fetchTasks(statuses),
+      ]);
+      if (!mountedRef.current) return;
+
+      let finished: TaskInfo | null = null;
+      const previous = outcomesRef.current;
+      if (tasksInitializedRef.current) {
+        for (const task of tasksData.tasks) {
+          const prevOutcome = previous.get(task.id);
+          if (
+            prevOutcome !== undefined &&
+            prevOutcome !== "succeeded" &&
+            task.outcome === "succeeded"
+          ) {
+            finished = task;
+          }
+        }
+      }
+      for (const task of tasksData.tasks) {
+        previous.set(task.id, task.outcome ?? null);
+      }
+      tasksInitializedRef.current = true;
+      if (finished) {
+        const completedTask = finished;
+        toaster("Фоновая задача завершена", {
+          description: completedTask.title,
+          action: {
+            label: "Открыть",
+            onAction: async () => {
+              await pinTask(completedTask.id);
+              setMobileView("task");
+              await refreshRef.current();
+            },
+          },
+        });
+      }
+
+      setChat(chatData);
+      setTasks(tasksData.tasks);
+      setError(null);
+    } catch (err) {
+      if (mountedRef.current) setError(describeError(err));
+    } finally {
+      if (mountedRef.current) setLoading(false);
+    }
+  }, [filterKey, toaster]);
+
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => void refresh(), 0);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refresh();
+      }
+    }, 2000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const pinnedTask = chat?.pinned_task ?? null;
+  const activeMobileView: MobileView =
+    mobileView === "task" && !pinnedTask ? "chat" : mobileView;
+
+  const runAction = async (key: string, action: () => Promise<unknown>): Promise<boolean> => {
+    if (busyAction) return false;
+    setBusyAction(key);
+    setActionError(null);
+    try {
+      await action();
+      await refresh();
+      return true;
+    } catch (err) {
+      setActionError(describeError(err));
+      return false;
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSend = async (text: string): Promise<boolean> => {
+    if (busyAction) return false;
+    setBusyAction("send");
+    setActionError(null);
+    try {
+      await sendChatMessage(text);
+      await refresh();
+      return true;
+    } catch (err) {
+      setActionError(describeError(err));
+      return false;
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleReplyForm = async (
+    formId: string,
+    answer: Record<string, unknown>,
+  ): Promise<boolean> => {
+    if (busyAction) return false;
+    setBusyAction(`form:${formId}`);
+    setActionError(null);
+    try {
+      await replyForm(formId, answer);
+      await refresh();
+      return true;
+    } catch (err) {
+      setActionError(describeError(err));
+      return false;
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleCancelForm = async (formId: string): Promise<void> => {
+    await runAction(`cancel-form:${formId}`, () => cancelForm(formId));
+  };
+
+  const handleReplyPermission = async (
+    requestId: string,
+    decision: "once" | "reject",
+  ): Promise<boolean> => {
+    if (busyAction) return false;
+    setBusyAction(`perm:${requestId}`);
+    setActionError(null);
+    try {
+      await replyPermission(requestId, decision);
+      await refresh();
+      return true;
+    } catch (err) {
+      setActionError(describeError(err));
+      return false;
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handlePin = (taskId: string) => {
+    void runAction(`pin:${taskId}`, async () => {
+      await pinTask(taskId);
+      setMobileView("task");
+    });
+  };
+
+  const handleUnpin = () => {
+    void runAction("unpin", async () => {
+      await unpinTask();
+      setMobileView("chat");
+    });
+  };
+
+  const handleComplete = (taskId: string) => {
+    void runAction(`complete:${taskId}`, () => completeTask(taskId));
+  };
+
+  const handleReopen = (taskId: string) => {
+    void runAction(`reopen:${taskId}`, () => reopenTask(taskId));
+  };
+
+  const busy = busyAction !== null;
+  const pendingCount =
+    (chat?.pending_forms.length ?? 0) + (chat?.pending_permissions.length ?? 0);
+  const statusText = !chat
+    ? "Загрузка…"
+    : chat.pending_forms.length > 0
+      ? "Нужен ответ на вопрос"
+      : chat.pending_permissions.length > 0
+        ? "Нужно подтверждение"
+        : chat.running
+          ? "Ассистент отвечает…"
+          : "На связи";
+  const statusActive = Boolean(
+    chat &&
+      (chat.pending_forms.length > 0 ||
+        chat.pending_permissions.length > 0 ||
+        chat.running),
+  );
+  const displayError = actionError ?? error;
+  const dismissError = () => {
+    setActionError(null);
+    setError(null);
+  };
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-primary/10 via-primary/[0.03] to-transparent"
+      />
+
+      <header className="relative z-10 shrink-0 border-b border-border/60 bg-background/80 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src="/icons/icon-192.png" alt="" className="size-9 rounded-xl shadow-sm" />
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-semibold tracking-tight">
+                Ассистент
+              </h1>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className={`inline-block size-2 rounded-full ${
+                    statusActive ? "animate-pulse bg-primary" : "bg-emerald-500"
+                  }`}
+                />
+                <span className="truncate">{statusText}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <div className="hidden sm:block">
+              <Button
+                type="button"
+                aria-label="Команды"
+                title="Команды (⌘K)"
+                onClick={() => setPaletteOpen(true)}
+                className={HEADER_ICON_BTN}
+              >
+                <SearchIcon />
+              </Button>
+            </div>
+            <VoiceControl open={voiceOpen} onOpenChange={setVoiceOpen} />
+            <Button
+              type="button"
+              aria-label="Настройки"
+              title="Настройки"
+              onClick={() => setSettingsOpen(true)}
+              className={HEADER_ICON_BTN}
+            >
+              <SettingsIcon />
+            </Button>
+            <ThemeMenu />
+            <Button
+              type="button"
+              aria-label="Выйти"
+              title="Выйти"
+              onClick={() => void onLogout()}
+              className={`${HEADER_ICON_BTN} w-auto gap-1.5 px-2.5`}
+            >
+              <LogoutIcon />
+              <span className="hidden text-xs font-medium md:inline">Выйти</span>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        {displayError ? (
+          <div className="mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-4">
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+            >
+              <span className="min-w-0 break-words">{displayError}</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  className="rounded-md border border-current px-2 py-0.5 text-xs font-medium"
+                  onClick={() => void refresh()}
+                >
+                  Повторить
+                </button>
+                <button
+                  type="button"
+                  aria-label="Скрыть сообщение об ошибке"
+                  className="px-1 text-base leading-none"
+                  onClick={dismissError}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {chat ? (
+          <div className="mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-4 lg:hidden">
+            <Tabs
+              value={activeMobileView}
+              onValueChange={(value: string | null) => {
+                if (value === "chat" || value === "tasks" || value === "task") {
+                  setMobileView(value);
+                }
+              }}
+            >
+              <TabsList
+                aria-label="Разделы ассистента"
+                className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border/70 bg-card p-1 shadow-sm"
+              >
+                <TabsTab
+                  value="chat"
+                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
+                >
+                  Диалог
+                  {pendingCount > 0 ? (
+                    <span className="rounded-full bg-red-600 px-1.5 text-[10px] leading-4 text-white">
+                      {pendingCount}
+                    </span>
+                  ) : null}
+                </TabsTab>
+                <TabsTab
+                  value="tasks"
+                  className="inline-flex h-auto items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
+                >
+                  Задачи
+                  {tasks.length > 0 ? (
+                    <span className="text-xs opacity-80">{tasks.length}</span>
+                  ) : null}
+                </TabsTab>
+                <TabsTab
+                  value="task"
+                  disabled={!pinnedTask}
+                  className="inline-flex h-auto items-center justify-center rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-muted-foreground data-disabled:opacity-40 data-selected:bg-primary data-selected:text-primary-foreground"
+                >
+                  Задача
+                </TabsTab>
+              </TabsList>
+            </Tabs>
+          </div>
+        ) : null}
+
+        {!chat ? (
+          <main className="flex flex-1 items-center justify-center gap-3 p-6">
+            {loading ? (
+              <>
+                <SpinLoader size={28} />
+                <span className="text-sm text-muted-foreground">Загрузка…</span>
+              </>
+            ) : (
+              <Button
+                type="button"
+                className={BTN_SECONDARY}
+                onClick={() => void refresh()}
+              >
+                Повторить загрузку
+              </Button>
+            )}
+          </main>
+        ) : (
+          <main
+            className={`mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-4 lg:grid ${
+              pinnedTask
+                ? "lg:grid-cols-[290px_minmax(0,1fr)_330px]"
+                : "lg:grid-cols-[290px_minmax(0,1fr)]"
+            }`}
+          >
+            <div
+              className={`${
+                activeMobileView === "tasks" ? "flex" : "hidden"
+              } min-h-0 flex-1 flex-col lg:flex`}
+            >
+              <TasksPanel
+                tasks={tasks}
+                pinnedTaskId={pinnedTask?.id ?? null}
+                selectedStatuses={selectedStatuses}
+                onChangeStatuses={setSelectedStatuses}
+                onClearStatuses={() => setSelectedStatuses([])}
+                busy={busy}
+                onPin={handlePin}
+                onComplete={handleComplete}
+                onReopen={handleReopen}
+              />
+            </div>
+
+            <div
+              className={`${
+                activeMobileView === "chat" ? "flex" : "hidden"
+              } min-h-0 flex-1 flex-col lg:flex`}
+            >
+              <ChatPanel
+                chat={chat}
+                busy={busy}
+                sending={busyAction === "send"}
+                onSend={handleSend}
+                onReplyForm={handleReplyForm}
+                onCancelForm={handleCancelForm}
+                onReplyPermission={handleReplyPermission}
+                onOpenVoice={() => setVoiceOpen(true)}
+              />
+            </div>
+
+            {pinnedTask ? (
+              <div
+                className={`${
+                  activeMobileView === "task" ? "flex" : "hidden"
+                } min-h-0 flex-1 flex-col lg:flex`}
+              >
+                <PinnedTaskPanel
+                  task={pinnedTask}
+                  messages={chat.pinned_task_messages}
+                  busy={busy}
+                  onUnpin={handleUnpin}
+                  onComplete={handleComplete}
+                  onReopen={handleReopen}
+                />
+              </div>
+            ) : null}
+          </main>
+        )}
+      </div>
+
+      {settingsOpen ? (
+        <SettingsDialog onClose={() => setSettingsOpen(false)} />
+      ) : null}
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        actions={{
+          onChat: () => setMobileView("chat"),
+          onTasks: () => setMobileView("tasks"),
+          onOpenVoice: () => setVoiceOpen(true),
+          onOpenSettings: () => setSettingsOpen(true),
+          onTheme: (theme) => setTheme(theme),
+          onLogout,
+        }}
+      />
+
+      <ToastRegion toaster={toaster}>
+        {() => (
+          <Toast className="flex w-full items-start justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-xl">
+            <div className="min-w-0">
+              <ToastTitle className="text-sm font-semibold" />
+              <ToastDescription className="mt-0.5 break-words text-xs text-muted-foreground" />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <ToastAction className="h-8 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary" />
+              <ToastClose
+                aria-label="Закрыть уведомление"
+                className="inline-flex size-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
+              />
+            </div>
+          </Toast>
+        )}
+      </ToastRegion>
+    </div>
+  );
+}

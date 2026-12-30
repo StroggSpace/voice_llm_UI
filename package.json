@@ -21,6 +21,8 @@
     "@pipecat-ai/client-react": "1.13.0",
     "@pipecat-ai/voice-ui-kit": "0.14.2",
     "@pipecat-ai/websocket-transport": "1.9.1",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

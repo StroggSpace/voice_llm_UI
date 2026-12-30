@@ -1,6 +1,13 @@
+import { Button } from "@ui-sdk/react/button";
 import type { ChatMessage, TaskInfo } from "../../lib/api";
 import { ChatMessageList } from "./ChatMessageList";
-import { BTN_SECONDARY, CARD_CLASS, STATUS_CLASSES, STATUS_LABELS } from "./styles";
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  PANEL_CLASS,
+  STATUS_CLASSES,
+  STATUS_LABELS,
+} from "./styles";
 
 interface PinnedTaskPanelProps {
   task: TaskInfo;
@@ -11,7 +18,7 @@ interface PinnedTaskPanelProps {
   onReopen: (taskId: string) => void;
 }
 
-/** Панель закреплённой за чатом задачи: статус, сообщения, завершение. */
+/** Панель закреплённой за диалогом задачи: статус, сообщения, завершение. */
 export function PinnedTaskPanel({
   task,
   messages,
@@ -24,14 +31,14 @@ export function PinnedTaskPanel({
   const statusClass = STATUS_CLASSES[task.status] ?? STATUS_CLASSES.active;
 
   return (
-    <section className={CARD_CLASS}>
-      <header className="flex flex-col gap-2 border-b border-border px-4 py-3">
+    <section className={PANEL_CLASS}>
+      <header className="flex flex-col gap-2.5 border-b border-border/70 px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Задача в чате
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Задача в диалоге
             </p>
-            <h2 className="mt-0.5 break-words text-sm font-semibold leading-snug">
+            <h2 className="mt-1 break-words text-sm font-semibold leading-snug">
               {task.title}
             </h2>
           </div>
@@ -42,32 +49,32 @@ export function PinnedTaskPanel({
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <button
+          <Button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs font-medium hover:bg-secondary disabled:opacity-50"
+            className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
             disabled={busy}
             onClick={onUnpin}
           >
             Открепить
-          </button>
+          </Button>
           {task.completed ? (
-            <button
+            <Button
               type="button"
-              className="rounded-md border border-border px-2 py-1 text-xs font-medium hover:bg-secondary disabled:opacity-50"
+              className={`${BTN_SECONDARY} h-7 rounded-lg px-2 text-xs`}
               disabled={busy}
               onClick={() => onReopen(task.id)}
             >
               Вернуть в работу
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
-              className={BTN_SECONDARY}
+              className={`${BTN_PRIMARY} h-7 rounded-lg px-2 text-xs`}
               disabled={busy}
               onClick={() => onComplete(task.id)}
             >
               Завершить задачу
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -75,9 +82,26 @@ export function PinnedTaskPanel({
       <ChatMessageList
         messages={messages}
         empty={
-          <p className="max-w-xs text-center">
-            Сообщений в задаче пока нет.
-          </p>
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex size-10 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <p className="max-w-xs text-center text-sm text-muted-foreground">
+              Сообщений в задаче пока нет.
+            </p>
+          </div>
         }
       />
     </section>

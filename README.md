@@ -1,16 +1,19 @@
 # voice_llm_UI
 
-PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**
-и официальные рельсы Pipecat — **Voice UI Kit 0.14.2**, `@pipecat-ai/client-js` 1.20.0,
-`@pipecat-ai/client-react` 1.13.0, `@pipecat-ai/websocket-transport` 1.9.1.
+PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**,
+**UI SDK** `@ui-sdk/react` / `@ui-sdk/core` 0.1.0-beta.26 (доступные поведения, диалоги,
+выбор, вкладки, командная палитра, тосты, drawer) и официальные рельсы Pipecat —
+**Voice UI Kit 0.14.2**, `@pipecat-ai/client-js` 1.20.0, `@pipecat-ai/client-react` 1.13.0,
+`@pipecat-ai/websocket-transport` 1.9.1.
 
-Свой код — только тонкий слой: экран входа, голосовой экран из компонентов Voice UI Kit,
-текстовый режим (чат, задачи-исполнители, формы и permission-карточки), CSS-токены темы,
+После входа открывается единое рабочее пространство ассистента: диалог с оркестратором,
+панель задач-исполнителей с фильтрами, панель закреплённой задачи, голосовой диалог в
+выдвижной панели (кнопка микрофона в шапке или композере), настройки голоса, темы и
+командная палитра (`⌘K` / `Ctrl+K`). На мобильных разделы переключаются вкладками.
+
+Свой код — тонкий слой: экран входа, композиция рабочего пространства, CSS-токены темы,
 PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, состояние соединения, аудио, визуализатор,
-транскрипт и тема — из Pipecat.
-
-После входа доступны два режима с переключением в шапке (выбор запоминается в
-`localStorage`): **Голос** (Pipecat WebSocket) и **Чат** (текстовый режим через HTTP API).
+транскрипт и тема — из Pipecat; поведения фокуса/клавиатуры/ARIA/попапов — из UI SDK.
 
 ## Стек и детерминированность
 
@@ -19,8 +22,12 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - Установка: `npm ci`; сборка: `npm run build` (`tsc -b && vite build`).
 - Шрифты `@fontsource-variable/geist` и `geist-mono` лежат в бандле — внешних CDN
   и сетевых запросов в рантайме нет.
-- Тема — один файл `src/theme.css` с CSS-переменными Voice UI Kit (светлая/тёмная);
-  переключатель — `ThemeMenu` на примитивах UI Kit и `useTheme`.
+- Тема — один файл `src/theme.css` с CSS-переменными Voice UI Kit и UI SDK (`--ui-*`
+  маппятся на наши `--color-*`); `@ui-sdk/core/layer.css` и `web.css` подключены в `theme.css`.
+  Переключатель — `ThemeMenu` и команды темы в палитре.
+- UI SDK используется как слой поведений: `Dialog`/`Field`/`Select`/`Input` в настройках,
+  `ToggleGroup` в фильтрах задач, `Tabs` в мобильной навигации, `Command` в палитре,
+  `Toast` для фоновых уведомлений, `Drawer` для голосового диалога.
 - Состояние авторизации — явная машина состояний (`loading / authenticated /
   unauthenticated / error`), состояние соединения — `usePipecatConnectionState`.
 - PWA: Workbox precache только статики, `skipWaiting: false`, `clientsClaim: false`,
@@ -54,8 +61,8 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 
 Вход полностью нарисован во фронтенде (`LoginScreen`); HTML-формы на бэкенде нет.
 Секретов в JS-бандле нет: cookie HttpOnly, WS-тикет выдаётся сервером на сессию.
-Текстовый режим опрашивает `/api/chat` и `/api/tasks` (интервал 2 с) и показывает
-уведомление о завершившейся фоновой задаче.
+Рабочее пространство опрашивает `/api/chat` и `/api/tasks` (интервал 2 с, пауза при
+скрытой вкладке) и показывает toast о завершившейся фоновой задаче с действием «Открыть».
 
 ## Разработка
 
@@ -86,17 +93,20 @@ index.html                 meta для PWA/iOS, viewport-fit=cover
 vite.config.ts             React + Tailwind + VitePWA, dev-proxy на 8765
 public/icons/              иконки 192/512/maskable/apple-touch (единый SVG-исходник)
 src/main.tsx               шрифты, токены, ThemeProvider, StrictMode
-src/App.tsx                авторизация, переключение режимов Голос/Чат, lazy-загрузка
+src/App.tsx                авторизация, lazy-загрузка рабочего пространства
 src/lib/api.ts             типизированные fetch-обёртки всего HTTP API бэкенда
 src/components/LoginScreen.tsx   вход по коду на примитивах UI Kit
-src/components/VoiceApp.tsx      PipecatAppBase + WebSocketTransport + UI Kit
-src/components/ChatApp.tsx       текстовый режим: опрос, шапка, уведомления, вкладки
+src/components/AssistantApp.tsx  единое пространство: шапка, опрос, задачи, тосты,
+                                 палитра, мобильные вкладки, голос и настройки
+src/components/voice/VoiceControl.tsx  кнопка микрофона + Drawer голосового диалога
+                                 (PipecatAppBase + Voice UI Kit компоненты)
+src/components/CommandPalette.tsx      командная палитра (Dialog + Command из UI SDK)
 src/components/chat/             TasksPanel, ChatPanel, PinnedTaskPanel,
                                  FormCard, PermissionCard, ChatMessageList, styles
-src/components/SettingsDialog.tsx модалка настроек голоса (голос, VAD, idle timeout)
+src/components/SettingsDialog.tsx модалка настроек голоса на UI SDK Dialog/Field/Select
 src/components/ThemeMenu.tsx     выбор темы (светлая/тёмная/системная)
 src/components/PwaStatus.tsx     баннеры офлайна/обновления/готовности к офлайну
-src/theme.css              токены Voice UI Kit + Tailwind 4
+src/theme.css              токены Voice UI Kit и UI SDK + Tailwind 4
 ```
 
 ## Деплой

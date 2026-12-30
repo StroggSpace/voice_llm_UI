@@ -24,7 +24,7 @@ export function ChatMessageList({ messages, empty, className }: ChatMessageListP
   if (messages.length === 0 && empty) {
     return (
       <div
-        className={`flex flex-1 min-h-0 items-center justify-center p-6 text-center text-sm text-muted-foreground ${
+        className={`flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground ${
           className ?? ""
         }`}
       >
@@ -36,29 +36,41 @@ export function ChatMessageList({ messages, empty, className }: ChatMessageListP
   return (
     <div
       ref={containerRef}
-      className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 ${className ?? ""}`}
+      className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-5 ${className ?? ""}`}
     >
       {messages.map((message, index) => {
         const isUser = message.role === "user";
         return (
           <div
             key={message.id ?? `${message.role}-${index}`}
-            className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}
+            className={`flex items-end gap-2.5 ${isUser ? "flex-row-reverse" : "flex-row"}`}
           >
-            <div
-              className={`max-w-[88%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                isUser
-                  ? "rounded-br-md bg-primary text-primary-foreground"
-                  : "rounded-bl-md bg-secondary text-secondary-foreground"
-              }`}
-            >
-              {message.text}
-            </div>
-            {message.created ? (
-              <span className="px-1 text-[11px] text-muted-foreground">
-                {formatTimestamp(message.created)}
+            {!isUser ? (
+              <span
+                aria-hidden="true"
+                className="mb-4 flex size-7 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-[11px] font-semibold text-primary"
+              >
+                ✦
               </span>
             ) : null}
+            <div
+              className={`flex max-w-[86%] flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}
+            >
+              <div
+                className={`whitespace-pre-wrap break-words px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+                  isUser
+                    ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
+                    : "rounded-2xl rounded-bl-md border border-border/70 bg-card text-card-foreground"
+                }`}
+              >
+                {message.text}
+              </div>
+              {message.created ? (
+                <span className="px-1 text-[11px] text-muted-foreground/80">
+                  {formatTimestamp(message.created)}
+                </span>
+              ) : null}
+            </div>
           </div>
         );
       })}

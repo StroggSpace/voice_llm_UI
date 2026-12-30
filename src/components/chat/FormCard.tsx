@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Button } from "@ui-sdk/react/button";
 import type { FormField, PendingForm } from "../../lib/api";
 import { BTN_PRIMARY, BTN_SECONDARY, INPUT_CLASS } from "./styles";
 
@@ -154,15 +155,18 @@ export function FormCard({ form, busy, onReply, onCancel }: FormCardProps) {
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="rounded-xl border border-primary/30 bg-card p-3.5 shadow-sm"
+      className="rounded-2xl border border-primary/30 bg-card p-4 shadow-sm"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <span className="flex size-5 items-center justify-center rounded-full bg-primary/15 text-[11px] text-primary">
+              ?
+            </span>
             {isQuestion ? "Уточняющий вопрос" : form.title || "Форма"}
             {total > 1 ? " · несколько вопросов" : ""}
           </h3>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Ответьте на {total} {total === 1 ? "вопрос" : total < 5 ? "вопроса" : "вопросов"} — ассистент продолжит после ответа.
           </p>
         </div>
@@ -321,17 +325,17 @@ export function FormCard({ form, busy, onReply, onCancel }: FormCardProps) {
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <button
+        <Button
           type="button"
           className={BTN_SECONDARY}
           disabled={busy}
           onClick={() => void onCancel(form.id)}
         >
           Отменить вопрос
-        </button>
-        <button type="submit" className={BTN_PRIMARY} disabled={busy}>
+        </Button>
+        <Button type="submit" className={BTN_PRIMARY} disabled={busy}>
           {busy ? "Отправка…" : "Ответить"}
-        </button>
+        </Button>
       </div>
     </form>
   );
