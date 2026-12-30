@@ -4,8 +4,9 @@
 
 ## HTML / meta / manifest
 
-- [x] `viewport-fit=cover`, `interactive-widget=resizes-content`,
-  без `user-scalable=no` (зум не отключаем).
+- [x] `viewport-fit=cover`, `interactive-widget=resizes-content`, нативный зум
+  iPhone заблокирован: `minimum-scale=1.0, maximum-scale=1.0, user-scalable=no`
+  (паттерн из `censora`: meta + CSS `touch-action` + gesture-события).
 - [x] `theme-color` для светлой (`#f2f2ed`) и тёмной (`#090b0d`) темы.
 - [x] `<meta name="color-scheme" content="light dark">`.
 - [x] `apple-mobile-web-app-status-bar-style=default` (предсказуемо на iOS 26,
@@ -41,6 +42,22 @@
 - [x] Проверено: мобильный viewport 390×844 и 390×520 (редуцированная высота) —
   нет горизонтального overflow, shell/диалог пересчитывают высоту.
 
+## Запрет нативного зума (iPhone / Safari)
+
+- [x] `index.html`: `initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0,
+  user-scalable=no` + `viewport-fit=cover`, `interactive-widget=resizes-content`.
+- [x] `body { touch-action: manipulation; }`: обычный скролл работает, double-tap zoom
+  убран; `pan-x pan-y` на `html/body` намеренно не ставим (ломает вложенный скролл).
+- [x] `useNativeZoomLock()` (`src/hooks/useNativeZoomLock.ts`, константы в
+  `config/viewport.ts`): `preventDefault()` на `gesturestart`/`gesturechange`/`gestureend`
+  и мультитач-`touchmove` (≥2 касаний); одно-пальцевый скролл не затрагивается.
+- [x] Все текстовые `input`, `textarea`, `select` получают `font-size: 16px`
+  (включая landscape на coarse pointer — через `!important`), поэтому iOS не зумит
+  страницу при фокусе на поле.
+- [x] Проверено в Chrome DevTools: synthetic `gesturestart` отменяется
+  (`defaultPrevented=true`), мультитач-`touchmove` отменяется, одиночный — нет;
+  `body` computed `touch-action: manipulation`; `input`/`textarea` computed 16px.
+
 ## Клавиатура и ввод
 
 - [x] `useMobileViewport()` слушает `visualViewport` `resize`, `orientationchange`,
@@ -48,7 +65,7 @@
   `data-keyboard-open`; игнорирует pinch-zoom; не двигает shell по `offsetTop`
   и не вызывает принудительный `scrollIntoView` после фокуса (убраны рывки).
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
-  проверены textarea чата, inputs и select-trigger настроек.
+  проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
 - [x] `textarea` чата: `enterKeyHint="send"`, управляемая высота, кнопка отправки 44px.
 - [ ] Финальная проверка реальной клавиатуры на iPhone (включая landscape) — нужен девайс.

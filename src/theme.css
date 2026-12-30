@@ -131,6 +131,8 @@ body {
   background-color: var(--color-background);
   color: var(--color-foreground);
   overscroll-behavior: none;
+  /* Обычный скролл разрешён, double-tap zoom убран; pinch гасит useNativeZoomLock. */
+  touch-action: manipulation;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
@@ -208,16 +210,18 @@ svg {
   -webkit-user-drag: none;
 }
 
-/* iOS Safari зумит страницу при фокусе на поле с font-size < 16px. */
+/* iOS Safari зумит страницу при фокусе на поле с font-size < 16px.
+   !important нужен и в landscape (>640px), где Tailwind sm:text-sm иначе
+   перебивает правило на iPhone с coarse pointer. */
 @media (max-width: 640px), (pointer: coarse) {
   :root {
     --ui-font-size: 1rem;
   }
 
-  input,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   textarea,
   select {
-    font-size: 16px;
+    font-size: 16px !important;
   }
 }
 

@@ -11,7 +11,9 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 Визуальный язык — **Engineering Minimalism**: графит/бумага, hairline-границы, Geist Mono
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
 Мобильный PWA-слой: `safe-area-inset-*` во всех зонах, `visualViewport`-хук для клавиатуры,
-16px-поля без iOS-зума, touch-таргеты 44px, `default` статус-бар, splash screens,
+16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
+`user-scalable=no`, `touch-action: manipulation`, блокировка gesture/pinch-событий в
+`useNativeZoomLock`), touch-таргеты 44px, `default` статус-бар, splash screens,
 manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
 Чек-лист и самопроверка — `docs/PWA_MOBILE_CHECKLIST.md`.
 
@@ -48,7 +50,7 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
   `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,
   `useChatAutoScroll`, `useSettingsController`, `useVoiceSession`, `useOrbSignal`,
-  `useWakeLock`, `usePwaNotifications` и др.), чистые функции — в `src/lib/utils`.
+  `useWakeLock`, `useNativeZoomLock`, `usePwaNotifications` и др.), чистые функции — в `src/lib/utils`.
   Константы, конфиги, тексты и пресеты живут отдельно в `src/config/*`.
 - Единый центр уведомлений (`NotificationCenter` + стор `lib/notifications.ts`):
   PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с

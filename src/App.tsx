@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { WORKSPACE_COPY } from "./config/app";
 import { useAuth } from "./hooks/useAuth";
 import { useMobileViewport } from "./hooks/useMobileViewport";
+import { useNativeZoomLock } from "./hooks/useNativeZoomLock";
 import { LoginScreen } from "./components/LoginScreen";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { PwaStatus } from "./components/PwaStatus";
@@ -17,6 +18,7 @@ const AssistantApp = lazy(() =>
 
 export default function App() {
   useMobileViewport();
+  useNativeZoomLock();
   const { auth, retry, handleLoginSuccess, handleLogout } = useAuth();
 
   return (
