@@ -64,7 +64,7 @@ function SpeakerChoices({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+    <div className="flex w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain py-1">
       {items.map((item) => {
         const selected = item.value === value;
         return (
@@ -72,11 +72,10 @@ function SpeakerChoices({
             key={item.value}
             variant={selected ? "primary" : "secondary"}
             size="sm"
-            fullWidth
             aria-pressed={selected}
             disabled={disabled}
             onClick={() => onChange(item.value)}
-            className="whitespace-normal px-2.5 py-2 text-center leading-snug"
+            className="shrink-0 whitespace-nowrap px-3 py-2 text-center leading-snug"
           >
             {item.label}
           </Button>
