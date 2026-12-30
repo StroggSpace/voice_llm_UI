@@ -132,12 +132,6 @@ export const OPTION_ROW_CLASS =
 
 export const OPTION_INPUT_CLASS = "mt-0.5 size-5 accent-primary";
 
-export const SELECT_CONTENT_CLASS =
-  "z-50 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg";
-
-export const SELECT_ITEM_CLASS =
-  "flex min-h-11 cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-sm text-popover-foreground outline-none data-highlighted:bg-secondary data-selected:font-medium data-selected:text-primary";
-
 // ─── Toggles / Filters ───────────────────────────────────────────────────────
 
 export const TOGGLE_CHIP_CLASS =
@@ -162,9 +156,9 @@ export const WINDOW_OVERLAY_CLASS =
 
 export const SCREEN_CLASS = "flex min-h-0 flex-1 flex-col";
 export const SCREEN_BODY_CLASS = "flex min-h-0 w-full flex-1 flex-col";
-export const SCREEN_COLUMN_CLASS = "w-full shrink-0 px-4 sm:px-6 lg:px-8";
+export const SCREEN_COLUMN_CLASS = "w-full shrink-0 px-page";
 export const CHAT_SCROLL_CLASS =
-  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 overflow-anchor-none sm:px-5";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-page py-4 overflow-anchor-none";
 
 export const MESSAGE_BUBBLE_BASE =
   "whitespace-pre-wrap break-words px-3.5 py-2.5 text-sm leading-relaxed";

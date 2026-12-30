@@ -64,7 +64,7 @@ function VoiceTranscript({ session }: { session: VoiceSession }) {
   return (
     <div
       aria-label={VOICE_COPY.transcriptAria}
-      className="min-h-0 w-full max-w-md flex-1 overflow-hidden"
+      className="min-h-0 w-full flex-1 overflow-hidden"
     >
       <Conversation
         assistantLabel={VOICE_COPY.assistantLabel}
@@ -82,7 +82,7 @@ function VoiceErrorBanner({ session }: { session: VoiceSession }) {
   return (
     <div
       role="alert"
-      className="relative z-10 flex max-w-md items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-xs text-destructive"
+      className="relative z-10 flex w-full items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-xs text-destructive"
     >
       <span className="min-w-0 break-words">{session.shownError}</span>
       <Button
@@ -152,7 +152,7 @@ function VoiceControls({ session }: { session: VoiceSession }) {
       variants={CONTROLS_VARIANTS}
       initial="hidden"
       animate="visible"
-      className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-4 pt-2"
+      className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-page pb-4 pt-2"
     >
       <VoiceControlState session={session} />
       <CloseVoiceButton active={active} onClose={() => void session.handleClose()} />
@@ -164,7 +164,7 @@ function VoiceStage({ session }: { session: VoiceSession }) {
   return (
     <>
       <VoiceBackdrop />
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-4">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-page py-4">
         <VoiceOrbVisual session={session} />
         <VoiceStatus session={session} />
         <VoiceTranscript session={session} />

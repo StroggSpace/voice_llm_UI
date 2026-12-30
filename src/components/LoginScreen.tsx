@@ -22,7 +22,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   const { code, setCode, error, submitting, handleSubmit } = useLoginForm(onSuccess);
 
   return (
-    <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain bg-background px-4 pb-safe-page pt-safe-page text-foreground">
+    <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain bg-background px-page pb-safe-page pt-safe-page text-foreground">
       <div className="absolute right-4 top-safe-menu">
         <ThemeCycleButton />
       </div>

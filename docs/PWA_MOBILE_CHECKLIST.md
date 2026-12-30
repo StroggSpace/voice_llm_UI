@@ -30,19 +30,19 @@
 
 ## Safe areas и layout
 
-- [x] Safe-area применяется один раз снаружи: `.app-frame` — `padding` по
-  `env(safe-area-inset-top/right/bottom/left)`, окно страницы уже лежит внутри
-  безопасной зоны (без двойных отступов у композера и голосовых контролов).
+- [x] `.app-frame`: safe-area top/right/left; снизу padding `0`, поэтому окно на
+  телефоне доходит до нижнего края экрана. `env(safe-area-inset-bottom)` применяется
+  внутри `.app-window` как `padding-bottom`, а нижние углы окна на мобильном прямые.
 - [x] Мобильный сайдбар (absolute поверх `.app-frame`) имеет собственные
   safe-area отступы `pt-safe-drawer` / `pb-safe-drawer` / `pl-safe-drawer`.
 - [x] LoginScreen: safe padding сверху/снизу, кнопка темы учитывает верхний inset.
 - [x] NotificationCenter позиционируется ниже safe-area сверху.
-- [x] DialogContent ограничен `calc(100dvh - 2rem)`, select-content —
-  `min(16rem, calc(100dvh - 6rem))`.
+- [x] Модалок и поповеров нет; настройки — инлайн-страница на всю ширину,
+  выбор голоса — кнопки-чипы в адаптивной сетке.
 - [x] `html/body/#root` без прокрутки, `overscroll-behavior: none`; `body` не
   `position: fixed`; списки/скроллы — `overscroll-contain`.
-- [x] Проверено: мобильный viewport 390×844 и 390×520 (редуцированная высота) —
-  нет горизонтального overflow, окно и модалки пересчитывают высоту штатно.
+- [x] Проверено: мобильные viewport 440×956, 390×844, 390×520 (редуцированная высота) —
+  окно доходит до низа, нет горизонтального overflow, контент пересчитывает высоту штатно.
 
 ## Запрет нативного зума (iPhone / Safari)
 
@@ -66,7 +66,7 @@
   `--app-height`, `--keyboard-inset`, `data-keyboard-open` и `offsetTop`-сдвигов.
   Высоту задают `interactive-widget=resizes-content` в viewport meta, `h-dvh` у
   корня приложения и `.app-frame` без фиксированной высоты.
-- [x] `100dvh` у корня и модалок, `html/body/#root` `height: 100%`; клавиатура
+- [x] `100dvh` у корня приложения, `html/body/#root` `height: 100%`; клавиатура
   ресайзит layout viewport, интерфейс не прыгает.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
@@ -77,8 +77,8 @@
 ## Touch / взаимодействие
 
 - [x] Основные touch-таргеты ≥44px: кнопки шапки (44×44), пункты бокового меню (48px),
-  поля и select (44px), опции форм (min-height 44px), кнопки действий (min-height 44px),
-  фильтры задач (44px), закрытие уведомлений (44px).
+  поля и кнопки выбора голоса (44px), опции форм (min-height 44px), кнопки действий
+  (min-height 44px), фильтры задач (44px), закрытие уведомлений (44px).
 - [x] `touch-action: manipulation`, прозрачный tap-highlight, `user-select:none` и
   `-webkit-touch-callout:none` на кнопках; текст сообщений остаётся выделяемым.
 - [x] `img/svg` без drag; `-webkit-text-size-adjust: 100%`.
@@ -104,7 +104,8 @@
 - `npm run build` — OK; manifest и SW пересобраны; splash/screenshots исключены из precache.
 - Chrome DevTools mobile emulation:
   - высота окна следует `100dvh` без JS-переменных (844px → 520px);
-  - inputs/select: `font-size: 16px`, высота 44px;
+  - inputs: `font-size: 16px`, высота 44px;
+  - окно на мобильном: `bottom === innerHeight`; сайдбар сдвигает окно на `min(74vw, 20rem)`;
   - пункты бокового меню: 48px; кнопки шапки: 44px;
   - `scrollWidth === innerWidth` (нет горизонтального overflow);
   - shortcut `/?action=voice` открывает Voice Console и очищает query.

@@ -45,7 +45,7 @@ function TasksListView({
       className="flex min-h-0 flex-1 flex-col"
     >
       <Screen>
-        <ScreenBody className="px-4 pb-4 pt-4 sm:px-6">
+        <ScreenBody className="px-page py-4">
           <TasksPanel
             tasks={tasks}
             pinnedTaskId={pinnedTaskId}

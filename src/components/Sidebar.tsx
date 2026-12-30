@@ -150,8 +150,8 @@ export function Sidebar({
 
       <div
         className={cn(
-          "mt-auto flex gap-2",
-          collapsed ? "flex-col items-center" : "items-center",
+          "mt-auto flex w-full gap-2",
+          collapsed ? "flex-col items-center" : "items-center justify-between",
         )}
       >
         <ThemeCycleButton />

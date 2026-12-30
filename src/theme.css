@@ -12,8 +12,6 @@
   --color-foreground: #111315;
   --color-card: #fbfbf8;
   --color-card-foreground: #111315;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #111315;
   --color-primary: #0b6e7f;
   --color-primary-foreground: #ffffff;
   --color-secondary: #e6e7e1;
@@ -65,8 +63,6 @@
   --color-foreground: #e6e8e6;
   --color-card: #0e1114;
   --color-card-foreground: #e6e8e6;
-  --color-popover: #101418;
-  --color-popover-foreground: #e6e8e6;
   --color-primary: #22d3ee;
   --color-primary-foreground: #03272d;
   --color-secondary: #151a1f;
@@ -119,6 +115,7 @@
 
 :root {
   --ui-overlay: var(--color-overlay);
+  --drawer-width-mobile: min(74vw, 20rem);
   color-scheme: light;
 }
 
@@ -141,14 +138,23 @@ html {
   text-size-adjust: 100%;
 }
 
-/* Каркас окна: safe-area учитывается один раз снаружи, клавиатуру ресайзит
+/* Каркас окна: safe-area учитывается снаружи, но снизу окно доходит до края
+   экрана (safe-area снизу переносится внутрь окна). Клавиатуру ресайзит
    viewport meta (interactive-widget=resizes-content), без JS-подгонки высоты. */
 .app-frame {
   padding:
     max(0.75rem, env(safe-area-inset-top, 0px))
     max(0.75rem, env(safe-area-inset-right, 0px))
-    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    0
     max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+@media (max-width: 1023px) {
+  .app-window {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -176,7 +182,7 @@ html {
 
 @media (max-width: 1023px) {
   .app-window[data-drawer-open="true"] {
-    transform: translate3d(calc(100vw - 5rem), 0, 0);
+    transform: translate3d(var(--drawer-width-mobile), 0, 0);
     box-shadow: -18px 0 60px var(--color-overlay);
   }
 }
@@ -237,14 +243,6 @@ svg {
   }
 }
 
-[data-slot="dialog-content"] {
-  max-height: calc(100dvh - 2rem);
-}
-
-[data-slot="dialog-content"] [data-slot="select-content"] {
-  max-height: min(16rem, calc(100dvh - 6rem));
-}
-
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
@@ -281,11 +279,15 @@ svg {
 /* ─── Утилиты на токенах (вместо произвольных значений в разметке) ───────── */
 
 @utility w-orb {
-  width: min(68vw, 360px);
+  width: min(72vw, 24rem, 50dvh);
 }
 
 @utility w-drawer {
-  width: calc(100vw - 5rem);
+  width: var(--drawer-width-mobile);
+}
+
+@utility px-page {
+  padding-inline: clamp(0.75rem, 2.2vw, 2rem);
 }
 
 @utility max-h-pending {
