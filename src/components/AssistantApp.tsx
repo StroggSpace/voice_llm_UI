@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { WORKSPACE_COPY } from "../config/app";
+import { VOICE_COPY } from "../config/voice";
 import type { AppPage } from "../config/navigation";
 import { PAGE_VARIANTS } from "../config/motion";
 import { NOTIFICATION_COPY, NOTIFICATION_KEYS } from "../config/notifications";
@@ -14,9 +15,14 @@ import { AppShell } from "./layout/AppShell";
 import { ChatPage } from "./pages/ChatPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
-import { VoicePage } from "./pages/VoicePage";
 import { Sidebar } from "./Sidebar";
 import { ErrorState, LoadingState } from "./ui";
+
+// Голосовой стек (Pipecat + Voice UI Kit + WebSocket transport) грузится
+// только при открытии страницы «Голос» — не входит в стартовый бандл.
+const VoicePage = lazy(() =>
+  import("./pages/VoicePage").then((module) => ({ default: module.VoicePage })),
+);
 
 type DataState = ReturnType<typeof useAssistantData>;
 type ActionsState = ReturnType<typeof useAssistantActions>;
@@ -115,7 +121,15 @@ function WorkspacePage({
   actions,
   navigation,
 }: WorkspacePageProps) {
-  if (page === "voice") return <VoicePage onLeave={navigation.openChat} />;
+  if (page === "voice") {
+    return (
+      <Suspense
+        fallback={<LoadingState label={VOICE_COPY.loading} className="flex-1" />}
+      >
+        <VoicePage onLeave={navigation.openChat} />
+      </Suspense>
+    );
+  }
   if (page === "settings") return <SettingsPage />;
   if (!chat) {
     return (

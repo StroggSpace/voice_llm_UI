@@ -56,12 +56,6 @@ export function useAssistantNavigation() {
   );
 
   const openChat = useCallback(() => openPage("chat"), [openPage]);
-  const openVoice = useCallback(() => openPage("voice"), [openPage]);
-  const openTasks = useCallback(() => {
-    setTaskViewOpen(false);
-    openPage("tasks");
-  }, [openPage]);
-  const openSettings = useCallback(() => openPage("settings"), [openPage]);
 
   const openTaskView = useCallback(() => {
     setPage("tasks");
@@ -81,9 +75,6 @@ export function useAssistantNavigation() {
     toggleSidebarCollapsed,
     openPage,
     openChat,
-    openVoice,
-    openTasks,
-    openSettings,
     openTaskView,
     closeTaskView,
   };

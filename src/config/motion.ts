@@ -61,17 +61,3 @@ export const CONTROLS_VARIANTS: Variants = {
   hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: MOTION_TRANSITIONS.controls },
 };
-
-/** Мобильная шторка сайдбара. */
-export const DRAWER_VARIANTS: Variants = {
-  hidden: { opacity: 0, x: -24 },
-  visible: { opacity: 1, x: 0, transition: MOTION_TRANSITIONS.base },
-  exit: { opacity: 0, x: -24, transition: MOTION_TRANSITIONS.instant },
-};
-
-/** Затемняющая подложка под мобильной шторкой. */
-export const SCRIM_VARIANTS: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: MOTION_TRANSITIONS.fast },
-  exit: { opacity: 0, transition: MOTION_TRANSITIONS.instant },
-};

@@ -1,10 +1,6 @@
-import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from "react";
-import {
-  Field as SdkField,
-  FieldDescription as SdkFieldDescription,
-  FieldLabel as SdkFieldLabel,
-} from "@ui-sdk/react/field";
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "../../lib/utils/cn";
+import { FieldContext, useFieldContext } from "./field-context";
 import {
   FIELD_DESCRIPTION_CLASS,
   FIELD_ERROR_CLASS,
@@ -13,44 +9,52 @@ import {
 
 export interface FieldProps {
   name?: string;
+  id?: string;
   className?: string;
   children: ReactNode;
 }
 
-/** Поле формы на поведении UI SDK Field (связь label/control/description). */
-export function Field({ name, className, children }: FieldProps) {
+/** Поле формы: связывает label и контрол через общий id. */
+export function Field({ name, id, className, children }: FieldProps) {
+  const generatedId = useId();
+  const controlId = id ?? name ?? generatedId;
   return (
-    <SdkField name={name} className={cn("flex flex-col gap-2", className)}>
-      {children}
-    </SdkField>
+    <FieldContext.Provider value={{ id: controlId, name }}>
+      <div
+        data-field={name}
+        className={cn("flex min-w-0 flex-col gap-2", className)}
+      >
+        {children}
+      </div>
+    </FieldContext.Provider>
   );
 }
 
-type SdkLabelProps = Omit<ComponentProps<typeof SdkFieldLabel>, "className"> & {
-  className?: string;
-};
-
-export function FieldLabel({ className, ...props }: SdkLabelProps) {
-  return <SdkFieldLabel {...props} className={cn(FIELD_LABEL_CLASS, className)} />;
-}
-
-type SdkDescriptionProps = Omit<
-  ComponentProps<typeof SdkFieldDescription>,
-  "className"
-> & {
-  className?: string;
-};
-
-export function FieldDescription({ className, ...props }: SdkDescriptionProps) {
+export function FieldLabel({
+  className,
+  htmlFor,
+  ...props
+}: ComponentPropsWithoutRef<"label">) {
+  const field = useFieldContext();
   return (
-    <SdkFieldDescription
+    <label
       {...props}
-      className={cn(FIELD_DESCRIPTION_CLASS, className)}
+      htmlFor={htmlFor ?? field?.id}
+      className={cn(FIELD_LABEL_CLASS, className)}
     />
   );
 }
 
-/** Обычный label для нативных контролов вне UI SDK Field. */
+export function FieldDescription({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"p">) {
+  return (
+    <p {...props} className={cn(FIELD_DESCRIPTION_CLASS, className)} />
+  );
+}
+
+/** Обычный label для нативных контролов вне Field. */
 export function Label({
   className,
   ...props

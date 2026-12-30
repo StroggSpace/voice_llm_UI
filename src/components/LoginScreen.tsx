@@ -46,7 +46,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         </div>
 
         <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
-          <Field name="access_code">
+          <Field name="access_code" id="access-code">
             <FieldLabel>{LOGIN_COPY.codeLabel}</FieldLabel>
             <Input
               id="access-code"

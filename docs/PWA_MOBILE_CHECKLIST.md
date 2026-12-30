@@ -26,6 +26,8 @@
 - [x] Ранний inline-скрипт выставляет только тему до первого рендера (без классов
   и JS-детекта standalone).
 - [x] Workbox precache не включает `splash/**` и `screenshots/**` (только статика приложения).
+- [x] Шрифты: только 4 woff2 (Geist/Geist Mono — кириллица + латиница) вместо полного
+  набора `@fontsource`; UI SDK и его CSS удалены; голосовая страница — lazy-чанк.
 - [x] Баннер «готово к работе офлайн» убран (приложение требует сеть).
 
 ## Safe areas и layout
@@ -71,7 +73,6 @@
   проверены textarea чата и inputs настроек, включая landscape/coarse.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
-- [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
 - [x] `textarea` чата: `enterKeyHint="send"`, управляемая высота, кнопка отправки 44px.
 - [ ] Финальная проверка реальной клавиатуры на iPhone (включая landscape) — нужен девайс.
 

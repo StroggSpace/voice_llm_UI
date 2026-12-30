@@ -5,7 +5,7 @@ import type { BadgeTone } from "../../config/types";
  * Здесь нет бизнес-логики и текстов — только визуальные варианты.
  */
 
-export const FOCUS_RING =
+const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-0";
 
 // ─── Button ──────────────────────────────────────────────────────────────────
@@ -104,8 +104,6 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
 export const SECTION_LABEL_CLASS =
   "font-mono text-2xs uppercase tracking-section text-muted-foreground";
 
-export const DIVIDER_CLASS = "h-px w-full shrink-0 border-0 bg-border/70";
-
 export const MONO_META_CLASS =
   "font-mono text-2xs uppercase tracking-label text-muted-foreground";
 
@@ -118,7 +116,7 @@ export const FIELD_LABEL_CLASS = "text-sm font-medium text-foreground";
 export const FIELD_DESCRIPTION_CLASS = "text-xs leading-relaxed text-muted-foreground";
 export const FIELD_ERROR_CLASS = "text-sm text-destructive";
 
-export const CONTROL_BASE = `w-full rounded-xl border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground transition focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${FOCUS_RING}`;
+const CONTROL_BASE = `w-full rounded-xl border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground transition focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${FOCUS_RING}`;
 
 export const INPUT_CLASS = `${CONTROL_BASE} min-h-11`;
 export const TEXTAREA_CLASS = `${CONTROL_BASE} min-h-12 resize-none`;
@@ -150,9 +148,9 @@ export const WINDOW_OVERLAY_CLASS =
 
 // ─── Screen / Chat ───────────────────────────────────────────────────────────
 
-export const SCREEN_CLASS = "flex min-h-0 flex-1 flex-col";
-export const SCREEN_BODY_CLASS = "flex min-h-0 w-full flex-1 flex-col";
-export const SCREEN_COLUMN_CLASS = "w-full shrink-0 px-page";
+export const SCREEN_CLASS = "flex min-h-0 min-w-0 flex-1 flex-col";
+export const SCREEN_BODY_CLASS = "flex min-h-0 w-full min-w-0 flex-1 flex-col";
+export const SCREEN_COLUMN_CLASS = "w-full min-w-0 shrink-0 px-page";
 export const CHAT_SCROLL_CLASS =
   "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-page py-4 overflow-anchor-none";
 

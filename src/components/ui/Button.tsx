@@ -1,6 +1,5 @@
-import type { ButtonHTMLAttributes, MouseEvent } from "react";
+import type { ButtonHTMLAttributes } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
-import { Button as SdkButton } from "@ui-sdk/react/button";
 import { cn } from "../../lib/utils/cn";
 import {
   BUTTON_BASE,
@@ -11,12 +10,11 @@ import {
   type ButtonVariant,
 } from "./presets";
 
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
   loading?: boolean;
-  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
 /** Кнопка приложения: варианты, размеры и загрузка на пресетах UI-кита. */
@@ -29,15 +27,14 @@ export function Button({
   type = "button",
   className,
   children,
-  onClick,
   ...props
 }: ButtonProps) {
   return (
-    <SdkButton
+    <button
       {...props}
       type={type}
       disabled={disabled || loading}
-      onClick={onClick as never}
+      aria-busy={loading || undefined}
       className={cn(
         BUTTON_BASE,
         BUTTON_VARIANTS[variant],
@@ -50,6 +47,6 @@ export function Button({
         <ArrowPathIcon className="size-4 shrink-0 animate-spin" aria-hidden="true" />
       ) : null}
       {children}
-    </SdkButton>
+    </button>
   );
 }

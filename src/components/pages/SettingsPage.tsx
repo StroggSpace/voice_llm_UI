@@ -64,7 +64,7 @@ function SpeakerChoices({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain py-1">
+    <div className="flex w-full max-w-full min-w-0 flex-nowrap gap-2 overflow-x-auto overscroll-x-contain py-1">
       {items.map((item) => {
         const selected = item.value === value;
         return (
@@ -180,7 +180,7 @@ export function SettingsPage() {
   return (
     <Screen>
       <ScreenBody className="overflow-y-auto overscroll-contain">
-        <div className="flex w-full flex-1 flex-col gap-5 px-page py-5">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-5 px-page py-5">
           <div className="flex w-full flex-col gap-1">
             <SectionLabel>{SETTINGS_COPY.eyebrow}</SectionLabel>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Button as SdkButton } from "@ui-sdk/react/button";
 import { Bars3Icon, ViewColumnsIcon } from "@heroicons/react/24/outline";
 import { WORKSPACE_COPY } from "../../config/app";
 import {
@@ -87,7 +86,8 @@ export function AppShell({
         </header>
 
         {sidebarOpen ? (
-          <SdkButton
+          <button
+            type="button"
             aria-label={SIDEBAR_COPY.close}
             onClick={onCloseSidebar}
             className={WINDOW_OVERLAY_CLASS}

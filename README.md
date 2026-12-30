@@ -2,11 +2,10 @@
 
 PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**,
 **Heroicons React 2.2.0** (единственный источник иконок, инлайн-SVG в коде нет),
-**UI SDK** `@ui-sdk/react` / `@ui-sdk/core` 0.1.0-beta.26 (доступные поведения, диалоги,
-выбор, командная палитра), **Motion 15.0.4** (`motion/react` —
-layout/enter/exit-анимации, reduced-motion) и официальные рельсы Pipecat —
+**Motion 15.0.4** (`motion/react` — layout/enter/exit-анимации, reduced-motion),
+собственный UI-кит на нативных элементах и официальные рельсы Pipecat —
 **Voice UI Kit 0.14.2**, `@pipecat-ai/client-js` 1.20.0, `@pipecat-ai/client-react` 1.13.0,
-`@pipecat-ai/websocket-transport` 1.9.1.
+`@pipecat-ai/websocket-transport` 1.9.1. UI SDK (`@ui-sdk/*`) из проекта удалён.
 
 Визуальный язык — **Engineering Minimalism**: графит/бумага, hairline-границы, Geist Mono
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
@@ -39,34 +38,35 @@ manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lo
 адаптивной сеткой. Голос — отдельная страница с ASCII ORB, состояниями и управлением
 сессией.
 
-Свой код — тонкий слой: экран входа, композиция рабочего пространства, CSS-токены темы,
-PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, состояние соединения, аудио, визуализатор,
-транскрипт и тема — из Pipecat; поведения фокуса/клавиатуры/ARIA/попапов — из UI SDK.
+Свой код — тонкий слой: экран входа, композиция рабочего пространства, собственные
+UI-компоненты и theme-provider, CSS-токены, PWA-обвязка и HTTP-клиент к бэкенду.
+Транспорт, состояние соединения, аудио и транскрипт голоса — из Pipecat/Voice UI Kit;
+голосовая страница и её тяжёлый стек грузятся лениво только при открытии «Голос».
 
 ## Стек и детерминированность
 
 - Node **24.21.0** (`.node-version`, `engines`), npm 11, `engine-strict=true`.
 - Все версии в `package.json` зафиксированы точно (без `^`), `package-lock.json` в репозитории.
 - Установка: `npm ci`; сборка: `npm run build` (`tsc -b && vite build`).
-- Шрифты `@fontsource-variable/geist` и `geist-mono` лежат в бандле — внешних CDN
-  и сетевых запросов в рантайме нет.
-- Тема — один файл `src/theme.css` с CSS-переменными Voice UI Kit и UI SDK (`--ui-*`
-  маппятся на наши `--color-*`); `@ui-sdk/core/layer.css` и `web.css` подключены в `theme.css`.
-  Переключатель — круглая кнопка `ThemeCycleButton` (хук `useThemeCycle`) в сайдбаре и на входе.
+- Шрифты Geist / Geist Mono: только кириллица и латиница, 4 woff2 в
+  `src/assets/fonts/` (подключены `@font-face` в `theme.css`) — без `@fontsource`
+  пакетов, внешних CDN и лишних subset'ов в precache.
+- Тема — `ThemeProvider` + `useTheme` (`src/components/ThemeProvider.tsx`,
+  `src/theme/theme-context.ts`) и один `src/theme.css` с CSS-токенами и переменными
+  Voice UI Kit; `@ui-sdk/*` CSS не подключается. Переключатель — круглая кнопка
+  `ThemeCycleButton` (хук `useThemeCycle`) в сайдбаре и на входе.
 - Собственный UI-кит `src/components/ui` — единственный слой визуальных компонентов:
   `Button`/`IconButton`, `Card`, `Badge`, `Field`/`Input`/`Textarea`,
   `Toggle`, `EmptyState`, `LoadingState`/`ErrorState`, `Screen`,
-  `Spinner`, `SectionLabel`/`Divider`. Все варианты и размеры — в `ui/presets.ts` на
-  CSS-токенах; бизнес-компоненты не собирают классы кнопок/полей вручную.
+  `Spinner`, `SectionLabel`. Всё на нативных `button`/`input`/`textarea`/ARIA без
+  сторонних UI-библиотек; варианты и размеры — в `ui/presets.ts` на CSS-токенах.
   Модалок и поповеров нет; настройки — инлайн-форма с кнопками выбора голоса.
   Произвольные значения Tailwind не используются — доп. ступени шрифта, tracking,
   радиусы и safe-area утилиты описаны в `theme.css` (`@theme` / `@utility`).
-- UI SDK используется как слой поведений: `Field`/`Input` в настройках,
-  `ToggleGroup` в фильтрах задач, `Button`/`Textarea` в композере и навигации.
 - Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
   `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,
   `useChatAutoScroll`, `useSettingsController`, `useVoiceSession`, `useOrbSignal`,
-  `useWakeLock`, `usePwaNotifications` и др.), чистые функции — в `src/lib/utils`.
+  `useWakeLock`, `usePwaNotifications`, `useTheme` и др.), чистые функции — в `src/lib/utils`.
   Константы, конфиги, тексты и пресеты живут отдельно в `src/config/*`.
 - Единый центр уведомлений (`NotificationCenter` + стор `lib/notifications.ts`):
   PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с
@@ -85,7 +85,8 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - PWA: Workbox precache только статики, `skipWaiting: false`, `clientsClaim: false`,
   обновление применяется кнопкой в уведомлении (не посреди разговора); `/api`, `/healthz`
   и `/ws` не кешируются и не перехватываются service worker'ом. Баннер «готово к офлайну»
-  не показывается — приложение требует сеть.
+  не показывается — приложение требует сеть. Голосовая страница (`VoicePage`) — отдельный
+  lazy-чанк (Pipecat + Voice UI Kit + WebSocket transport), не входит в стартовый JS.
 
 ## Контракт с бэкендом
 
@@ -145,8 +146,11 @@ npm run build
 index.html                 meta для PWA/iOS, viewport-fit=cover
 vite.config.ts             React + Tailwind + VitePWA, dev-proxy на 8765
 public/icons/              иконки 192/512/maskable/apple-touch (единый SVG-исходник)
-src/main.tsx               шрифты, токены, ThemeProvider, StrictMode
+src/main.tsx               токены, ThemeProvider, StrictMode
 src/App.tsx                авторизация, lazy-загрузка рабочего пространства
+src/components/ThemeProvider.tsx  тема: localStorage, системная тема, класс на <html>
+src/theme/theme-context.ts       контекст и типы темы
+src/assets/fonts/          4 woff2 (Geist/Geist Mono, кириллица + латиница)
 src/lib/api.ts             типизированные fetch-обёртки всего HTTP API бэкенда
 src/config/               константы, тексты, пресеты и настройки по домену
                            (app, navigation, motion, chat, tasks, forms, settings,
@@ -156,8 +160,8 @@ src/hooks/                хуки логики: auth, данные/действ
 src/lib/utils/            чистые утилиты: cn, errors, format, forms, settings, ascii,
                            audio, url, workspace (без дублей)
 src/lib/notifications.ts  стор единого центра уведомлений
-src/components/ui/        полный UI-кит: presets.ts + Button, IconButton, Card, Badge,
-                           Field, Input, Toggle, EmptyState,
+src/components/ui/        полный UI-кит на нативных элементах: presets.ts + Button,
+                           IconButton, Card, Badge, Field, Input, Toggle, EmptyState,
                            StateView, Spinner, SectionLabel, Screen, index
 src/components/layout/    AppShell (сайдбар, окно с шапкой и заголовком, push-меню)
 src/components/LoginScreen.tsx   вход по коду (хук useLoginForm + UI-кит)
@@ -175,7 +179,7 @@ src/components/tasks/            TasksPanel, ActiveTaskView
 src/components/PwaStatus.tsx     мост сети/PWA/обновлений в NotificationCenter
 public/splash/                  iOS apple-touch-startup-image (светлая/тёмная тема)
 public/screenshots/             screenshots для manifest install UI
-src/theme.css              токены Voice UI Kit, UI SDK и семантические токены + Tailwind 4
+src/theme.css              @font-face, токены приложения и Voice UI Kit + Tailwind 4
 ```
 
 ## Деплой

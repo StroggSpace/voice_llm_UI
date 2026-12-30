@@ -23,7 +23,6 @@ interface UseAssistantActionsOptions {
 interface ActionRequest {
   key: string;
   failTitle: string;
-  successKey: string;
   action: () => Promise<unknown>;
   onSuccess?: () => void;
 }
@@ -48,7 +47,6 @@ export function useAssistantActions({
       try {
         await request.action();
         await refresh();
-        dismissNotification(request.successKey);
         dismissNotification(NOTIFICATION_KEYS.actionError);
         request.onSuccess?.();
         return true;
@@ -86,7 +84,6 @@ export function useAssistantActions({
       perform({
         key: "send",
         failTitle: NOTIFICATION_COPY.sendErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionSend,
         action: () => sendChatMessage(text),
       }),
     [perform],
@@ -97,7 +94,6 @@ export function useAssistantActions({
       perform({
         key: `form:${formId}`,
         failTitle: NOTIFICATION_COPY.formErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionForm,
         action: () => replyForm(formId, answer),
       }),
     [perform],
@@ -108,7 +104,6 @@ export function useAssistantActions({
       await perform({
         key: `cancel-form:${formId}`,
         failTitle: NOTIFICATION_COPY.actionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionCancelForm,
         action: () => cancelForm(formId),
       });
     },
@@ -120,7 +115,6 @@ export function useAssistantActions({
       perform({
         key: `perm:${requestId}`,
         failTitle: NOTIFICATION_COPY.permissionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionPermission,
         action: () => replyPermission(requestId, decision),
       }),
     [perform],
@@ -131,7 +125,6 @@ export function useAssistantActions({
       perform({
         key: `pin:${taskId}`,
         failTitle: NOTIFICATION_COPY.actionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionPin,
         action: () => pinTask(taskId),
         onSuccess: onTaskOpened,
       }),
@@ -143,7 +136,6 @@ export function useAssistantActions({
       perform({
         key: "unpin",
         failTitle: NOTIFICATION_COPY.actionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionUnpin,
         action: () => unpinTask(),
         onSuccess: onTaskClosed,
       }),
@@ -155,7 +147,6 @@ export function useAssistantActions({
       perform({
         key: `complete:${taskId}`,
         failTitle: NOTIFICATION_COPY.actionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionComplete,
         action: () => completeTask(taskId),
       }),
     [perform],
@@ -166,7 +157,6 @@ export function useAssistantActions({
       perform({
         key: `reopen:${taskId}`,
         failTitle: NOTIFICATION_COPY.actionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionReopen,
         action: () => reopenTask(taskId),
       }),
     [perform],
@@ -177,7 +167,6 @@ export function useAssistantActions({
       perform({
         key: `notification-task:${taskId}`,
         failTitle: NOTIFICATION_COPY.actionErrorTitle,
-        successKey: NOTIFICATION_KEYS.actionPin,
         action: () => pinTask(taskId),
         onSuccess: onTaskOpened,
       }),
