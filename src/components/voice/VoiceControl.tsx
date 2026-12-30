@@ -3,27 +3,17 @@ import type { APIRequest, PipecatClient, PipecatClientOptions } from "@pipecat-a
 import { RTVIEvent } from "@pipecat-ai/client-js";
 import { useRTVIClientEvent } from "@pipecat-ai/client-react";
 import {
-  Button,
-  ConnectButton,
-  type ConnectButtonStateContent,
-  ControlBar,
   Conversation,
   PipecatAppBase,
+  SpinLoader,
   UserAudioControl,
   usePipecatConnectionState,
   usePipecatConversation,
 } from "@pipecat-ai/voice-ui-kit";
-import {
-  Drawer,
-  DrawerBackdrop,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerTitle,
-} from "@ui-sdk/react/drawer";
+import { Button } from "@ui-sdk/react/button";
+import { AnimatePresence, motion } from "motion/react";
 import { AsciiOrb } from "./AsciiOrb";
 import { ORB_STATE_LABELS, type OrbState } from "./orb-states";
-import { HEADER_ICON_BTN } from "../chat/styles";
 
 interface VoiceControlProps {
   open: boolean;
@@ -38,19 +28,6 @@ const CLIENT_OPTIONS: Partial<PipecatClientOptions> = {
 const START_BOT: APIRequest = {
   endpoint: "/api/ws-ticket",
   requestData: {},
-};
-
-const CONNECT_LABELS: ConnectButtonStateContent = {
-  disconnected: { children: "Подключиться", variant: "active" },
-  initialized: { children: "Подключиться", variant: "active" },
-  initializing: { children: "Инициализация…", variant: "secondary" },
-  authenticating: { children: "Подключение…", variant: "secondary" },
-  authenticated: { children: "Подключение…", variant: "secondary" },
-  connecting: { children: "Подключение…", variant: "secondary" },
-  connected: { children: "Подключиться", variant: "active" },
-  ready: { children: "Отключиться", variant: "destructive" },
-  disconnecting: { children: "Отключение…", variant: "secondary" },
-  error: { children: "Ошибка", variant: "destructive" },
 };
 
 type AudioSessionNavigator = Navigator & {
@@ -69,8 +46,8 @@ function setAudioSessionType(type: "auto" | "play-and-record"): void {
 function MicIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -81,6 +58,24 @@ function MicIcon() {
     >
       <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
       <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   );
 }
@@ -261,7 +256,7 @@ function VoiceInner({
     };
   }, [isConnected]);
 
-  const connect = async () => {
+  const connect = useCallback(async () => {
     setLocalError(null);
     setAudioSessionType("play-and-record");
     try {
@@ -279,138 +274,159 @@ function VoiceInner({
       setAudioSessionType("auto");
       throw err;
     }
-  };
+  }, [client, handleConnect]);
 
-  const disconnect = async () => {
+  const disconnect = useCallback(async () => {
     setLocalError(null);
     await handleDisconnect?.();
     setAudioSessionType("auto");
+  }, [handleDisconnect]);
+
+  useEffect(() => {
+    if (open) return;
+    if (isConnected || isConnecting) {
+      setAudioSessionType("auto");
+      void handleDisconnect?.();
+    }
+  }, [open, isConnected, isConnecting, handleDisconnect]);
+
+  const handleClose = async () => {
+    if (isConnected || isConnecting) {
+      await disconnect();
+    }
+    onOpenChange(false);
   };
 
   return (
-    <>
-      <Button
-        type="button"
-        aria-label="Голосовой диалог"
-        title="Голосовой диалог"
-        onClick={() => onOpenChange(true)}
-        className={`${HEADER_ICON_BTN} ${
-          isConnected
-            ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15"
-            : isConnecting
-              ? "border-primary/40 text-primary"
-              : ""
-        }`}
-      >
-        <MicIcon />
-        {isConnected ? (
-          <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-emerald-500 ring-2 ring-card" />
-        ) : isConnecting ? (
-          <span className="absolute right-1.5 top-1.5 size-1.5 animate-pulse rounded-full bg-primary ring-2 ring-card" />
-        ) : null}
-      </Button>
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          key="voice-mode"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="absolute inset-0 z-30 flex flex-col overflow-hidden bg-background"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Голосовой диалог"
+        >
+          <div
+            aria-hidden="true"
+            className="blueprint-grid pointer-events-none absolute inset-0 opacity-60"
+          />
+          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.55 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.55 }}
+              transition={{ type: "spring", visualDuration: 0.45, bounce: 0.12 }}
+              className="relative aspect-square w-[min(68vw,360px)] max-w-full shrink-0"
+            >
+              <div className="blueprint-dots pointer-events-none absolute inset-4 rounded-full opacity-40" />
+              <AsciiOrb
+                state={orb.state}
+                inputVolumeRef={orb.inputVolumeRef}
+                outputVolumeRef={orb.outputVolumeRef}
+                className="h-full w-full"
+              />
+            </motion.div>
 
-      <Drawer open={open} onOpenChange={onOpenChange} side="right" preventEdgeSwipe>
-        <DrawerBackdrop className="bg-black/55 backdrop-blur-[2px]" />
-        <DrawerContent className="w-[27rem] max-w-[94vw] gap-0 border-l border-border bg-card p-0 text-card-foreground shadow-2xl">
-          <header className="flex items-start justify-between gap-3 border-b border-border/80 pb-3.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,calc(env(safe-area-inset-top)+0.5rem))]">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                Voice Console / 01
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ delay: 0.08, duration: 0.24 }}
+              className="flex shrink-0 flex-col items-center gap-1 text-center"
+            >
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-foreground">
+                {stateLabel}
               </p>
-              <DrawerTitle className="mt-1 text-sm font-semibold tracking-tight">
-                Голосовой диалог
-              </DrawerTitle>
-              <DrawerDescription className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                {isConnected ? "Канал активен" : isConnecting ? "Установка канала" : "Канал закрыт"}
-              </DrawerDescription>
-            </div>
-            <DrawerClose
-              aria-label="Закрыть голосовой диалог"
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-transparent p-0 text-xl leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              ×
-            </DrawerClose>
-          </header>
+              <p className="text-xs text-muted-foreground">
+                {shownError
+                  ? "Проверьте ошибку ниже"
+                  : isConnected
+                    ? "Говорите — ассистент слушает"
+                    : isConnecting
+                      ? "Устанавливаем соединение…"
+                      : "Нажмите «Подключиться», чтобы начать диалог"}
+              </p>
+            </motion.div>
 
-          {shownError ? (
-            <div
-              role="alert"
-              className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-700 dark:text-red-300"
-            >
-              <span className="min-w-0 break-words">{shownError}</span>
+            {messages.length > 0 ? (
+              <div className="w-full max-w-md min-h-0 flex-1 overflow-hidden">
+                <Conversation
+                  assistantLabel="Ассистент"
+                  clientLabel="Вы"
+                  noTextInput
+                  textRenderMode="karaoke"
+                  classNames={{ container: "h-full overscroll-contain" }}
+                />
+              </div>
+            ) : null}
+
+            {shownError ? (
+              <div
+                role="alert"
+                className="relative z-10 flex max-w-md items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-700 dark:text-red-300"
+              >
+                <span className="min-w-0 break-words">{shownError}</span>
+                <Button
+                  type="button"
+                  className="h-auto min-h-10 shrink-0 rounded-lg border border-current bg-transparent px-3 py-2 text-xs text-current hover:bg-red-500/10"
+                  onClick={() => void connect()}
+                >
+                  Повторить
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ delay: 0.1, duration: 0.26, ease: "easeOut" }}
+            className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-2"
+          >
+            {isConnected ? <UserAudioControl size="lg" /> : null}
+            {!isConnected && !isConnecting ? (
               <Button
                 type="button"
-                className="h-auto min-h-10 shrink-0 rounded-md border border-current bg-transparent px-3 py-2 text-xs text-current hover:bg-red-500/10"
                 onClick={() => void connect()}
+                className="inline-flex h-12 items-center gap-2 rounded-full border-0 bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
               >
-                Повторить
+                <MicIcon />
+                Подключиться
               </Button>
-            </div>
-          ) : null}
-
-          <div className="relative flex h-[248px] shrink-0 items-center justify-center overflow-hidden border-b border-border/80 bg-background">
-            <div className="blueprint-grid pointer-events-none absolute inset-0 opacity-70" />
-            <div className="pointer-events-none absolute inset-x-4 top-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span>ASCII // ORB</span>
-              <span className={orb.state === "speaking" ? "text-primary" : undefined}>
-                {stateLabel}
+            ) : null}
+            {isConnecting ? (
+              <span className="inline-flex h-12 items-center gap-2 rounded-full border border-border/80 bg-card px-5 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                <SpinLoader size={18} />
+                Подключение…
               </span>
-            </div>
-            <div className="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              {isConnected ? "SIGNAL LOCK" : "NO SIGNAL"}
-            </div>
-            <AsciiOrb
-              state={orb.state}
-              inputVolumeRef={orb.inputVolumeRef}
-              outputVolumeRef={orb.outputVolumeRef}
-              className="h-full w-full max-w-[280px]"
-            />
-            <span className="pointer-events-none absolute bottom-3 right-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              {String(messages.length).padStart(2, "0")} MSG
-            </span>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background/40">
-            {messages.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-                <div className="blueprint-dots size-10 rounded-lg border border-border/70" />
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  Транскрипт пуст
-                </p>
-                <p className="max-w-[16rem] text-xs text-muted-foreground">
-                  Нажмите «Подключиться», чтобы начать голосовой диалог.
-                </p>
-              </div>
-            ) : (
-              <Conversation
-                assistantLabel="Ассистент"
-                clientLabel="Вы"
-                noTextInput
-                textRenderMode="karaoke"
-                classNames={{ container: "h-full overscroll-contain" }}
-              />
-            )}
-          </div>
-
-          <footer className="shrink-0 border-t border-border/80 bg-card pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.5rem))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3">
-            <ControlBar className="w-full [&>div]:items-center [&>div]:justify-center">
-              <UserAudioControl size="lg" />
-              <ConnectButton
-                size="xl"
-                onConnect={() => void connect()}
-                onDisconnect={() => void disconnect()}
-                stateContent={CONNECT_LABELS}
-              />
-            </ControlBar>
-          </footer>
-        </DrawerContent>
-      </Drawer>
-    </>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void handleClose()}
+              aria-label={
+                isConnected || isConnecting
+                  ? "Завершить голосовой диалог"
+                  : "Закрыть голосовой режим"
+              }
+              title={isConnected || isConnecting ? "Завершить" : "Закрыть"}
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              <CloseIcon />
+            </button>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 
-/** Кнопка микрофона в шапке и выдвижная панель голосового диалога. */
+/** Голосовой режим: полноэкранный ASCII-орб и управление сессией. */
 export function VoiceControl({ open, onOpenChange }: VoiceControlProps) {
   return (
     <PipecatAppBase
@@ -421,14 +437,22 @@ export function VoiceControl({ open, onOpenChange }: VoiceControlProps) {
     >
       {({ client, handleConnect, handleDisconnect, error }) =>
         !client ? (
-          <button
-            type="button"
-            disabled
-            aria-label="Голосовой диалог"
-            className={HEADER_ICON_BTN}
-          >
-            <MicIcon />
-          </button>
+          <AnimatePresence>
+            {open ? (
+              <motion.div
+                key="voice-loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-30 flex items-center justify-center gap-3 bg-background"
+              >
+                <SpinLoader size={24} />
+                <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+                  Голос…
+                </span>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         ) : (
           <VoiceInner
             client={client}

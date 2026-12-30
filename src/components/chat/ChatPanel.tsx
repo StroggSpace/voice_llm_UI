@@ -6,12 +6,7 @@ import { AsciiReveal } from "./AsciiReveal";
 import { ChatMessageList } from "./ChatMessageList";
 import { FormCard } from "./FormCard";
 import { PermissionCard } from "./PermissionCard";
-import {
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  PANEL_CLASS,
-  SECTION_LABEL,
-} from "./styles";
+import { BTN_SECONDARY } from "./styles";
 
 interface ChatPanelProps {
   chat: ChatData;
@@ -29,19 +24,19 @@ interface ChatPanelProps {
 
 const QUICK_PROMPTS = [
   { label: "Что в заметках?", prompt: "Что сейчас есть в заметках?" },
-  { label: "Найди в архиве", prompt: "Найди в архиве " },
-  { label: "Создай заметку", prompt: "Создай заметку " },
+  { label: "Найти в архиве", prompt: "Найди в архиве " },
+  { label: "Создать заметку", prompt: "Создай заметку " },
 ];
 
 function SendIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -55,12 +50,12 @@ function SendIcon() {
 function MicIcon() {
   return (
     <svg
-      width="17"
-      height="17"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -71,7 +66,7 @@ function MicIcon() {
   );
 }
 
-/** Центральная панель диалога с оркестратором + формы и permission-карточки. */
+/** Экран диалога: полноэкранная лента сообщений и композер с кнопкой голоса. */
 export function ChatPanel({
   chat,
   busy,
@@ -130,70 +125,42 @@ export function ChatPanel({
     textareaRef.current?.focus();
   };
 
-  const headerStatus = blockedReason ?? "Онлайн";
-
   return (
-    <section className={PANEL_CLASS}>
-      <header className="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3.5 sm:px-5">
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2">
-            <span className={SECTION_LABEL}>02 /</span>
-            <h2 className="text-sm font-semibold tracking-tight">Диалог</h2>
-          </div>
-          <p className="mt-0.5 truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-            {headerStatus}
-          </p>
-        </div>
-        {chat.running ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-primary">
-            <span className="size-1.5 animate-pulse rounded-[1px] bg-primary" />
-            processing
-          </span>
-        ) : hasPendingForm || hasPendingPermission ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-300">
-            <span className="size-1.5 rounded-[1px] bg-amber-500" />
-            attention
-          </span>
-        ) : (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-            <span className="size-1.5 rounded-[1px] bg-emerald-500" />
-            online
-          </span>
-        )}
-      </header>
-
-      <ChatMessageList
-        messages={chat.messages}
-        empty={
-          <div className="flex max-w-lg flex-col items-center gap-4">
-            <div className="relative flex size-16 items-center justify-center rounded-lg border border-border/80 bg-background/50">
-              <div className="blueprint-dots absolute inset-0 opacity-50" />
-              <span className="relative font-mono text-xl text-primary">&gt;_</span>
+    <section className="flex min-h-0 flex-1 flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+        <ChatMessageList
+          messages={chat.messages}
+          empty={
+            <div className="flex max-w-lg flex-col items-center gap-4">
+              <div className="relative flex size-16 items-center justify-center rounded-2xl border border-border/80 bg-card/60">
+                <div className="blueprint-dots absolute inset-0 opacity-50" />
+                <span className="relative font-mono text-xl text-primary">&gt;_</span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <p className="font-mono text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                  <AsciiReveal text="ЧЕМ ПОМОЧЬ?" animate />
+                </p>
+                <p className="mx-auto max-w-md text-sm text-muted-foreground">
+                  Напишите сообщение или включите голосовой диалог. Простые вопросы
+                  ассистент разберёт сам, а для заметок подключит исполнителя.
+                </p>
+              </div>
+              <div className="mt-1 flex flex-wrap justify-center gap-2">
+                {QUICK_PROMPTS.map((item) => (
+                  <Button
+                    key={item.label}
+                    type="button"
+                    className={`${BTN_SECONDARY} h-auto min-h-10 rounded-full px-3.5 py-1.5 font-mono text-[11px]`}
+                    onClick={() => pickPrompt(item.prompt)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <p className="font-mono text-base font-semibold tracking-tight text-foreground sm:text-lg">
-                <AsciiReveal text="ЧЕМ ПОМОЧЬ?" animate />
-              </p>
-              <p className="mx-auto max-w-md text-sm text-muted-foreground">
-                Напишите сообщение или откройте голосовой диалог кнопкой микрофона.
-                Простые вопросы ассистент разберёт сам, а для заметок подключит исполнителя.
-              </p>
-            </div>
-            <div className="mt-1 flex flex-wrap justify-center gap-2">
-              {QUICK_PROMPTS.map((item) => (
-                <Button
-                  key={item.label}
-                  type="button"
-                  className={`${BTN_SECONDARY} h-auto rounded-md px-3 py-1.5 font-mono text-[11px]`}
-                  onClick={() => pickPrompt(item.prompt)}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-        }
-      />
+          }
+        />
+      </div>
 
       <AnimatePresence initial={false}>
         {hasPendingForm || hasPendingPermission ? (
@@ -203,7 +170,7 @@ export function ChatPanel({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="flex max-h-[48%] flex-col gap-3 overflow-y-auto overscroll-contain border-t border-border/80 bg-background/50 p-3 sm:p-4"
+            className="mx-auto flex max-h-[46%] w-full max-w-3xl flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
           >
             {chat.pending_forms.map((form) => (
               <FormCard
@@ -226,50 +193,53 @@ export function ChatPanel({
         ) : null}
       </AnimatePresence>
 
-      <form onSubmit={handleSubmit} className="border-t border-border/80 p-3 sm:p-4">
-        <div className="rounded-lg border border-border bg-background/60 p-2 transition focus-within:border-ring/70 focus-within:ring-2 focus-within:ring-ring/20">
-          <textarea
-            ref={textareaRef}
-            id="chat-message"
-            name="message"
-            rows={2}
-            value={text}
-            maxLength={8000}
-            disabled={inputDisabled}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={handleKeyDown}
-            enterKeyHint="send"
-            autoCapitalize="sentences"
-            placeholder={blockedReason ?? "Напишите сообщение…"}
-            className="min-h-[52px] w-full resize-none bg-transparent px-1.5 py-1.5 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-            aria-label="Сообщение ассистенту"
-          />
-          <div className="flex items-center justify-between gap-2 px-0.5 pb-0.5">
-            <span className="hidden font-mono text-[10px] uppercase tracking-wide text-muted-foreground sm:block">
-              Enter — отправить · Shift+Enter — перенос
-            </span>
-            <div className="ml-auto flex items-center gap-1.5">
-              {onOpenVoice ? (
-                <Button
-                  type="button"
-                  aria-label="Открыть голосовой диалог"
-                  title="Голосовой диалог"
-                  onClick={onOpenVoice}
-                  className={`${BTN_SECONDARY} size-11 shrink-0 rounded-lg p-0`}
-                >
-                  <MicIcon />
-                </Button>
-              ) : null}
-              <Button
-                type="submit"
-                className={`${BTN_PRIMARY} h-11 shrink-0 rounded-lg px-3.5`}
-                disabled={inputDisabled || !text.trim()}
-              >
-                {sending ? "Отправка…" : "Отправить"}
-                <SendIcon />
-              </Button>
-            </div>
+      <form
+        onSubmit={handleSubmit}
+        className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-6"
+      >
+        <div className="flex items-end gap-2">
+          <div className="flex min-h-[52px] flex-1 items-end gap-1 rounded-[28px] border border-border/80 bg-card/90 p-1.5 pl-3 shadow-sm transition focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/15">
+            <textarea
+              ref={textareaRef}
+              id="chat-message"
+              name="message"
+              rows={1}
+              value={text}
+              maxLength={8000}
+              disabled={inputDisabled}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={handleKeyDown}
+              enterKeyHint="send"
+              autoCapitalize="sentences"
+              placeholder={blockedReason ?? "Спросите ассистента…"}
+              className="max-h-32 min-h-10 w-full resize-none overflow-y-auto bg-transparent py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+              aria-label="Сообщение ассистенту"
+            />
+            <Button
+              type="submit"
+              aria-label={sending ? "Отправка" : "Отправить"}
+              title="Отправить"
+              className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full border-0 p-0 transition ${
+                inputDisabled || !text.trim()
+                  ? "bg-transparent text-muted-foreground"
+                  : "bg-primary text-primary-foreground hover:opacity-90"
+              }`}
+              disabled={inputDisabled || !text.trim()}
+            >
+              <SendIcon />
+            </Button>
           </div>
+          {onOpenVoice ? (
+            <Button
+              type="button"
+              aria-label="Голосовой диалог"
+              title="Голосовой диалог"
+              onClick={onOpenVoice}
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-0 bg-primary p-0 text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              <MicIcon />
+            </Button>
+          ) : null}
         </div>
       </form>
     </section>

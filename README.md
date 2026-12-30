@@ -2,7 +2,7 @@
 
 PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**,
 **UI SDK** `@ui-sdk/react` / `@ui-sdk/core` 0.1.0-beta.26 (доступные поведения, диалоги,
-выбор, вкладки, командная палитра, drawer), **Motion 15.0.4** (`motion/react` —
+выбор, командная палитра), **Motion 15.0.4** (`motion/react` —
 layout/enter/exit-анимации, reduced-motion) и официальные рельсы Pipecat —
 **Voice UI Kit 0.14.2**, `@pipecat-ai/client-js` 1.20.0, `@pipecat-ai/client-react` 1.13.0,
 `@pipecat-ai/websocket-transport` 1.9.1.
@@ -14,10 +14,13 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
 Чек-лист и самопроверка — `docs/PWA_MOBILE_CHECKLIST.md`.
 
-После входа открывается единое рабочее пространство ассистента: диалог с оркестратором,
-панель задач-исполнителей с фильтрами, панель закреплённой задачи, голосовой диалог в
-выдвижной панели (кнопка микрофона в шапке или композере), настройки голоса, темы и
-командная палитра (`⌘K` / `Ctrl+K`). На мобильных разделы переключаются вкладками.
+После входа открывается полноэкранный экран диалога: лента сообщений по центру, композер
+с кнопкой голоса, кнопка бургера слева и компактная панель настроек/темы справа. Бургер
+сдвигает рабочее пространство вправо с закруглением и открывает боковое меню: разделы
+(Диалог, Голос, Настройки, Команды), переключатель темы, список задач с активной задачей
+и выход. Выбор задачи открывает экран активной задачи с морфинг-переходом. Кнопка голоса
+плавно разворачивает из центра полноэкранный ASCII ORB с состояниями и управлением
+сессией; закрытие возвращает диалог. Командная палитра — `⌘K` / `Ctrl+K`.
 
 Свой код — тонкий слой: экран входа, композиция рабочего пространства, CSS-токены темы,
 PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, состояние соединения, аудио, визуализатор,
@@ -116,20 +119,21 @@ src/main.tsx               шрифты, токены, ThemeProvider, StrictMode
 src/App.tsx                авторизация, lazy-загрузка рабочего пространства
 src/lib/api.ts             типизированные fetch-обёртки всего HTTP API бэкенда
 src/components/LoginScreen.tsx   вход по коду на примитивах UI Kit
-src/components/AssistantApp.tsx  единое пространство: шапка, опрос, задачи,
-                                 палитра, мобильные вкладки, голос и настройки
+src/components/AssistantApp.tsx  рабочее пространство: шапка, бургер, диалог/задача,
+                                 полноэкранный голос, палитра, настройки, опрос
+src/components/Sidebar.tsx      выезжающее боковое меню: разделы, тема, задачи, выход
 src/lib/notifications.ts        стор единого центра уведомлений
 src/lib/viewport.ts             visualViewport-хук (клавиатура, safe areas, standalone)
 public/splash/                  iOS apple-touch-startup-image (светлая/тёмная тема)
 public/screenshots/             screenshots для manifest install UI
 src/components/NotificationCenter.tsx  стек уведомлений (Motion, PWA/сеть/сервис/задачи)
-src/components/voice/VoiceControl.tsx  кнопка микрофона + Voice Console Drawer
-                                 (PipecatAppBase + Voice UI Kit + ASCII Orb)
+src/components/voice/VoiceControl.tsx  полноэкранный голосовой режим с ASCII Orb
+                                 (PipecatAppBase + Voice UI Kit, morph из центра)
 src/components/voice/AsciiOrb.tsx      WebGL2 ASCII-орб со шрифтовым атласом и состояниями
 src/components/voice/orb-states.ts     OrbState и подписи состояний
 src/components/chat/AsciiReveal.tsx    декодирование текста из ASCII-шума
 src/components/CommandPalette.tsx      командная палитра (Dialog + Command из UI SDK)
-src/components/chat/             TasksPanel, ChatPanel, PinnedTaskPanel,
+src/components/chat/             ChatPanel, ActiveTaskView, TasksPanel,
                                  FormCard, PermissionCard, ChatMessageList, styles
 src/components/SettingsDialog.tsx модалка настроек голоса на UI SDK Dialog/Field/Select
 src/components/ThemeMenu.tsx     выбор темы (светлая/тёмная/системная)

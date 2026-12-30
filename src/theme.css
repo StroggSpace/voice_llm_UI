@@ -89,6 +89,7 @@
 
 :root {
   --ui-overlay: rgb(17 19 21 / 0.35);
+  --sidebar-width: min(84vw, 340px);
   color-scheme: light;
 }
 
@@ -130,8 +131,39 @@ body {
   left: 0;
   right: 0;
   height: var(--app-height, 100dvh);
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.workspace-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  background: var(--color-background);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 340ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.workspace-surface[data-sidebar-open="true"] {
+  transform: translate3d(var(--sidebar-width), 0, 0);
+  border-top-left-radius: 24px;
+  border-bottom-left-radius: 24px;
+  box-shadow: -18px 0 60px rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-surface {
+    transition: none;
+  }
 }
 
 button,

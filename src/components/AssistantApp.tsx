@@ -1,14 +1,7 @@
-import {
-  startTransition,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  ViewTransition,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SpinLoader, useTheme } from "@pipecat-ai/voice-ui-kit";
 import { Button } from "@ui-sdk/react/button";
-import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ApiError,
   cancelForm,
@@ -26,20 +19,17 @@ import {
   type TaskStatus,
 } from "../lib/api";
 import { dismissNotification, notify } from "../lib/notifications";
+import { ActiveTaskView } from "./chat/ActiveTaskView";
+import { ChatPanel } from "./chat/ChatPanel";
 import { CommandPalette } from "./CommandPalette";
 import { SettingsDialog } from "./SettingsDialog";
+import { Sidebar, type SidebarTheme } from "./Sidebar";
 import { ThemeMenu } from "./ThemeMenu";
 import { VoiceControl } from "./voice/VoiceControl";
-import { ChatPanel } from "./chat/ChatPanel";
-import { PinnedTaskPanel } from "./chat/PinnedTaskPanel";
-import { TasksPanel } from "./chat/TasksPanel";
-import { BTN_SECONDARY, HEADER_ICON_BTN } from "./chat/styles";
 
 interface AssistantAppProps {
   onLogout: () => void | Promise<void>;
 }
-
-type MobileView = "chat" | "tasks" | "task";
 
 interface ShortcutParams {
   voice: boolean;
@@ -68,26 +58,25 @@ function describeError(error: unknown): string {
   return "Неизвестная ошибка";
 }
 
-function SearchIcon() {
+function MenuIcon() {
   return (
     <svg
-      width="17"
-      height="17"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.3-4.3" />
+      <path d="M4 8h16M4 16h16" />
     </svg>
   );
 }
 
-function SettingsIcon() {
+function SlidersIcon() {
   return (
     <svg
       width="18"
@@ -95,56 +84,37 @@ function SettingsIcon() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4" />
     </svg>
   );
 }
 
-function LogoutIcon() {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <path d="m16 17 5-5-5-5M21 12H9" />
-    </svg>
-  );
-}
+const ICON_BUTTON_CLASS =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
 
-/** Единое рабочее пространство ассистента: диалог, задачи, голос, настройки. */
+/** Рабочее пространство ассистента: диалог, голос, меню и активная задача. */
 export function AssistantApp({ onLogout }: AssistantAppProps) {
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [chat, setChat] = useState<ChatData | null>(null);
   const [tasks, setTasks] = useState<TaskInfo[]>([]);
   const [selectedStatuses, setSelectedStatuses] = useState<TaskStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [shortcut] = useState(readInitialShortcut);
-  const [mobileView, setMobileView] = useState<MobileView>(() =>
-    shortcut.tasks ? "tasks" : "chat",
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(shortcut.tasks);
   const [settingsOpen, setSettingsOpen] = useState(shortcut.settings);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(shortcut.voice);
+  const [taskViewOpen, setTaskViewOpen] = useState(false);
   const outcomesRef = useRef<Map<string, string | null>>(new Map());
   const tasksInitializedRef = useRef(false);
   const mountedRef = useRef(true);
   const refreshRef = useRef<() => Promise<void>>(async () => {});
-  const transitionNextRef = useRef(false);
   const lastPollErrorRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -197,8 +167,8 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
               label: "Открыть",
               onClick: async () => {
                 await pinTask(completedTask.id);
-                setMobileView("task");
-                transitionNextRef.current = true;
+                setTaskViewOpen(true);
+                setSidebarOpen(false);
                 await refreshRef.current();
               },
             },
@@ -208,16 +178,8 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
 
       lastPollErrorRef.current = null;
       dismissNotification("assistant-network");
-      const apply = () => {
-        setChat(chatData);
-        setTasks(tasksData.tasks);
-      };
-      if (transitionNextRef.current) {
-        transitionNextRef.current = false;
-        startTransition(apply);
-      } else {
-        apply();
-      }
+      setChat(chatData);
+      setTasks(tasksData.tasks);
     } catch (err) {
       if (mountedRef.current) {
         const message = describeError(err);
@@ -255,11 +217,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
       url.searchParams.delete("action");
       url.searchParams.delete("view");
       url.searchParams.delete("settings");
-      window.history.replaceState(
-        null,
-        "",
-        `${url.pathname}${url.search}${url.hash}`,
-      );
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }, [shortcut]);
 
@@ -288,24 +246,20 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   }, []);
 
   const pinnedTask = chat?.pinned_task ?? null;
-  const activeMobileView: MobileView =
-    mobileView === "task" && !pinnedTask ? "chat" : mobileView;
+  const showTaskView = taskViewOpen && pinnedTask !== null;
 
   const runAction = async (
     key: string,
     action: () => Promise<unknown>,
-    withTransition = false,
   ): Promise<boolean> => {
     if (busyAction) return false;
     setBusyAction(key);
     try {
       await action();
-      if (withTransition) transitionNextRef.current = true;
       await refresh();
       dismissNotification("action-error");
       return true;
     } catch (err) {
-      transitionNextRef.current = false;
       notify({
         key: "action-error",
         kind: "service",
@@ -316,7 +270,7 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
           {
             label: "Повторить",
             onClick: () => {
-              void runAction(key, action, withTransition);
+              void runAction(key, action);
             },
           },
         ],
@@ -428,25 +382,18 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   };
 
   const handlePin = (taskId: string) => {
-    void runAction(
-      `pin:${taskId}`,
-      async () => {
-        await pinTask(taskId);
-        setMobileView("task");
-      },
-      true,
-    );
+    void runAction(`pin:${taskId}`, async () => {
+      await pinTask(taskId);
+      setTaskViewOpen(true);
+      setSidebarOpen(false);
+    });
   };
 
   const handleUnpin = () => {
-    void runAction(
-      "unpin",
-      async () => {
-        await unpinTask();
-        setMobileView("chat");
-      },
-      true,
-    );
+    void runAction("unpin", async () => {
+      await unpinTask();
+      setTaskViewOpen(false);
+    });
   };
 
   const handleComplete = (taskId: string) => {
@@ -455,6 +402,27 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
 
   const handleReopen = (taskId: string) => {
     void runAction(`reopen:${taskId}`, () => reopenTask(taskId));
+  };
+
+  const handleChat = () => {
+    setSidebarOpen(false);
+    setTaskViewOpen(false);
+    setVoiceOpen(false);
+  };
+
+  const handleVoice = () => {
+    setSidebarOpen(false);
+    setVoiceOpen(true);
+  };
+
+  const handleOpenSettings = () => {
+    setSidebarOpen(false);
+    setSettingsOpen(true);
+  };
+
+  const handleOpenCommand = () => {
+    setSidebarOpen(false);
+    setPaletteOpen(true);
   };
 
   const busy = busyAction !== null;
@@ -468,219 +436,170 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
         ? "Нужно подтверждение"
         : chat.running
           ? "Ассистент отвечает…"
-          : "На связи";
+          : voiceOpen
+            ? "Голосовой режим"
+            : "На связи";
   const statusActive = Boolean(
     chat &&
       (chat.pending_forms.length > 0 ||
         chat.pending_permissions.length > 0 ||
-        chat.running),
+        chat.running ||
+        voiceOpen),
   );
+  const activeView = voiceOpen ? "voice" : showTaskView ? "task" : "chat";
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
-      <div
-        aria-hidden="true"
-        className="blueprint-grid pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-70"
+    <div className="app-shell">
+      <Sidebar
+        open={sidebarOpen}
+        statusText={statusText}
+        statusActive={statusActive}
+        activeView={activeView}
+        theme={theme as SidebarTheme}
+        onChat={handleChat}
+        onVoice={handleVoice}
+        onSettings={handleOpenSettings}
+        onCommand={handleOpenCommand}
+        onTheme={(next) => setTheme(next)}
+        onLogout={onLogout}
+        tasks={tasks}
+        pinnedTaskId={pinnedTask?.id ?? null}
+        selectedStatuses={selectedStatuses}
+        onChangeStatuses={setSelectedStatuses}
+        onClearStatuses={() => setSelectedStatuses([])}
+        busy={busy}
+        onPin={handlePin}
+        onComplete={handleComplete}
+        onReopen={handleReopen}
       />
 
-      <header className="relative z-10 shrink-0 border-b border-border/80 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <img
-              src="/icons/icon-192.png"
-              alt=""
-              className="size-8 rounded-md border border-border/70"
-            />
-            <div className="min-w-0">
-              <div className="flex items-baseline gap-2">
+      <div className="workspace-surface" data-sidebar-open={sidebarOpen ? "true" : "false"}>
+        <header className="relative z-20 shrink-0 border-b border-border/60 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
+          <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-2 px-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Открыть меню"
+                title="Меню"
+                onClick={() => setSidebarOpen(true)}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card/70 text-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              >
+                <MenuIcon />
+              </button>
+              <div className="min-w-0">
                 <h1 className="truncate text-[15px] font-semibold tracking-tight">
                   Ассистент
                 </h1>
-                <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground sm:inline">
-                  // SYS.01
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-                <span
-                  aria-hidden="true"
-                  className={`inline-block size-1.5 rounded-[1px] ${
-                    statusActive ? "animate-pulse bg-primary" : "bg-emerald-500"
-                  }`}
-                />
-                <span className="truncate">{statusText}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <div className="hidden sm:block">
-              <Button
-                type="button"
-                aria-label="Команды"
-                title="Команды (⌘K)"
-                onClick={() => setPaletteOpen(true)}
-                className={HEADER_ICON_BTN}
-              >
-                <SearchIcon />
-              </Button>
-            </div>
-            <VoiceControl open={voiceOpen} onOpenChange={setVoiceOpen} />
-            <Button
-              type="button"
-              aria-label="Настройки"
-              title="Настройки"
-              onClick={() => setSettingsOpen(true)}
-              className={HEADER_ICON_BTN}
-            >
-              <SettingsIcon />
-            </Button>
-            <ThemeMenu />
-            <Button
-              type="button"
-              aria-label="Выйти"
-              title="Выйти"
-              onClick={() => void onLogout()}
-              className="relative inline-flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-card px-2.5 text-muted-foreground transition hover:border-border hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            >
-              <LogoutIcon />
-              <span className="hidden text-xs font-medium md:inline">Выйти</span>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        {chat ? (
-          <div className="mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-4 lg:hidden">
-            <Tabs
-              value={activeMobileView}
-              onValueChange={(value: string | null) => {
-                if (value === "chat" || value === "tasks" || value === "task") {
-                  setMobileView(value);
-                }
-              }}
-            >
-              <TabsList
-                aria-label="Разделы ассистента"
-                className="grid w-full grid-cols-3 gap-1 rounded-lg border border-border/80 bg-card p-1"
-              >
-                <TabsTab
-                  value="chat"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
-                >
-                  Диалог
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block size-1.5 rounded-[1px] ${
+                      statusActive ? "animate-pulse bg-primary" : "bg-emerald-500"
+                    }`}
+                  />
+                  <span className="truncate">{statusText}</span>
                   {pendingCount > 0 ? (
                     <span className="rounded-sm bg-red-600 px-1 text-[9px] leading-4 text-white">
                       {pendingCount}
                     </span>
                   ) : null}
-                </TabsTab>
-                <TabsTab
-                  value="tasks"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground"
-                >
-                  Задачи
-                  {tasks.length > 0 ? (
-                    <span className="text-[9px] opacity-80">{tasks.length}</span>
-                  ) : null}
-                </TabsTab>
-                <TabsTab
-                  value="task"
-                  disabled={!pinnedTask}
-                  className="inline-flex min-h-11 items-center justify-center rounded-md border-0 bg-transparent px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground data-disabled:opacity-40 data-selected:bg-primary data-selected:text-primary-foreground"
-                >
-                  Задача
-                </TabsTab>
-              </TabsList>
-            </Tabs>
-          </div>
-        ) : null}
+                </div>
+              </div>
+            </div>
 
-        {!chat ? (
-          <main className="flex flex-1 items-center justify-center gap-3 p-6">
-            {loading ? (
-              <>
-                <SpinLoader size={28} />
-                <span className="text-sm text-muted-foreground">Загрузка…</span>
-              </>
-            ) : (
+            <div className="flex shrink-0 items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1">
               <Button
                 type="button"
-                className={BTN_SECONDARY}
-                onClick={() => void refresh()}
+                aria-label="Настройки"
+                title="Настройки"
+                onClick={handleOpenSettings}
+                className={ICON_BUTTON_CLASS}
               >
-                Повторить загрузку
+                <SlidersIcon />
               </Button>
-            )}
-          </main>
-        ) : (
-          <main
-            className={`mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-4 lg:grid ${
-              pinnedTask
-                ? "lg:grid-cols-[290px_minmax(0,1fr)_330px]"
-                : "lg:grid-cols-[290px_minmax(0,1fr)]"
-            }`}
-          >
-            <div
-              className={`${
-                activeMobileView === "tasks" ? "flex" : "hidden"
-              } min-h-0 flex-1 flex-col lg:flex`}
-            >
-              <TasksPanel
-                tasks={tasks}
-                pinnedTaskId={pinnedTask?.id ?? null}
-                selectedStatuses={selectedStatuses}
-                onChangeStatuses={setSelectedStatuses}
-                onClearStatuses={() => setSelectedStatuses([])}
-                busy={busy}
-                onPin={handlePin}
-                onComplete={handleComplete}
-                onReopen={handleReopen}
-              />
+              <ThemeMenu />
             </div>
+          </div>
+        </header>
 
-            <div
-              className={`${
-                activeMobileView === "chat" ? "flex" : "hidden"
-              } min-h-0 flex-1 flex-col lg:flex`}
-            >
-              <ChatPanel
-                chat={chat}
-                busy={busy}
-                sending={busyAction === "send"}
-                onSend={handleSend}
-                onReplyForm={handleReplyForm}
-                onCancelForm={handleCancelForm}
-                onReplyPermission={handleReplyPermission}
-                onOpenVoice={() => setVoiceOpen(true)}
-              />
-            </div>
-
-            {pinnedTask ? (
-              <ViewTransition
-                name="pinned-task-panel"
-                default="none"
-                enter="vt-panel-in"
-                exit="vt-panel-out"
-              >
-                <div
-                  className={`${
-                    activeMobileView === "task" ? "flex" : "hidden"
-                  } min-h-0 flex-1 flex-col lg:flex`}
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
+          {!chat ? (
+            <main className="flex flex-1 items-center justify-center gap-3 p-6">
+              {loading ? (
+                <>
+                  <SpinLoader size={28} />
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                    Загрузка…
+                  </span>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-secondary"
+                  onClick={() => void refresh()}
                 >
-                  <PinnedTaskPanel
+                  Повторить загрузку
+                </Button>
+              )}
+            </main>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col" inert={voiceOpen}>
+              <AnimatePresence initial={false} mode="wait">
+              {showTaskView && pinnedTask ? (
+                <motion.div
+                  key="task-view"
+                  initial={{ opacity: 0, x: 14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="flex min-h-0 flex-1 flex-col"
+                >
+                  <ActiveTaskView
                     task={pinnedTask}
                     messages={chat.pinned_task_messages}
                     busy={busy}
+                    onBack={() => setTaskViewOpen(false)}
                     onUnpin={handleUnpin}
                     onComplete={handleComplete}
                     onReopen={handleReopen}
                   />
-                </div>
-              </ViewTransition>
-            ) : null}
-          </main>
-        )}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="chat-view"
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 14 }}
+                  transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="flex min-h-0 flex-1 flex-col"
+                >
+                  <ChatPanel
+                    chat={chat}
+                    busy={busy}
+                    sending={busyAction === "send"}
+                    onSend={handleSend}
+                    onReplyForm={handleReplyForm}
+                    onCancelForm={handleCancelForm}
+                    onReplyPermission={handleReplyPermission}
+                    onOpenVoice={() => setVoiceOpen(true)}
+                  />
+                </motion.div>
+              )}
+              </AnimatePresence>
+            </div>
+          )}
+
+          <VoiceControl open={voiceOpen} onOpenChange={setVoiceOpen} />
+        </div>
+
+        {sidebarOpen ? (
+          <button
+            type="button"
+            aria-label="Закрыть меню"
+            onClick={() => setSidebarOpen(false)}
+            className="absolute inset-0 z-40 cursor-default bg-black/20"
+          />
+        ) : null}
       </div>
 
       {settingsOpen ? (
@@ -691,11 +610,13 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
         actions={{
-          onChat: () => setMobileView("chat"),
-          onTasks: () => setMobileView("tasks"),
-          onOpenVoice: () => setVoiceOpen(true),
-          onOpenSettings: () => setSettingsOpen(true),
-          onTheme: (theme) => setTheme(theme),
+          onChat: handleChat,
+          onTasks: () => {
+            setSidebarOpen(true);
+          },
+          onOpenVoice: handleVoice,
+          onOpenSettings: handleOpenSettings,
+          onTheme: (next) => setTheme(next),
           onLogout,
         }}
       />

@@ -31,8 +31,8 @@
 - [x] `.app-shell` привязан к `--app-height` (visualViewport) и закреплён `top: 0`
   (без сдвига по `offsetTop`, чтобы не было рывка), боковые `safe-area-inset-left/right`.
 - [x] Header с `safe-area-inset-top`; main с `safe-area-inset-bottom`.
-- [x] Голосовой drawer: header с `safe-area-inset-top`, footer с
-  `safe-area-inset-bottom`, боковые safe-area отступы.
+- [x] Голосовой полноэкранный режим: header с `safe-area-inset-top`, нижние контролы с
+  `safe-area-inset-bottom`, боковые safe-area отступы; сайдбар учитывает safe-area.
 - [x] LoginScreen: safe padding сверху/снизу, theme-кнопка учитывает верхний inset.
 - [x] NotificationCenter позиционируется ниже safe-area сверху.
 - [x] DialogContent ограничен `calc(var(--app-height) - 2rem)`, скроллится при клавиатуре.
@@ -55,7 +55,7 @@
 
 ## Touch / взаимодействие
 
-- [x] Основные touch-таргеты ≥44px: кнопки шапки (44×44), вкладки (44px),
+- [x] Основные touch-таргеты ≥44px: кнопки шапки (44×44), пункты бокового меню (48px),
   поля и select (44px), опции форм (min-height 44px), кнопки действий (min-height 44px),
   фильтры задач (44px), закрытие уведомлений (44px).
 - [x] `touch-action: manipulation`, прозрачный tap-highlight, `user-select:none` и
@@ -86,6 +86,6 @@
 - Chrome DevTools mobile emulation:
   - `--app-height` реагирует на изменение viewport (844px → 520px);
   - inputs/select: `font-size: 16px`, высота 44px;
-  - вкладки: 44px; кнопки шапки: 44px;
+  - пункты бокового меню: 48px; кнопки шапки: 44px;
   - `scrollWidth === innerWidth` (нет горизонтального overflow);
   - shortcut `/?action=voice` открывает Voice Console и очищает query.
