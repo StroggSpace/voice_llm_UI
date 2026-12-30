@@ -128,7 +128,7 @@ html,
 body,
 #root {
   width: 100%;
-  height: 100%;
+  height: var(--app-height, 100%);
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -136,12 +136,14 @@ body,
 /* iOS standalone cold-start bug: WebKit reports the viewport shorter than the
    screen by safe-area-inset-top (innerHeight = screen - top inset), so 100%
    and 100dvh leave a bottom band equal to the status bar. In the installed
-   PWA 100vh is the full physical screen and iOS expands the viewport to it. */
+   PWA 100vh is the full physical screen and iOS expands the viewport to it.
+   --app-height is only set by useIOSKeyboardViewport while the keyboard is
+   open; when it closes the 100vh fallback takes over again. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   html,
   body,
   #root {
-    height: 100vh;
+    height: var(--app-height, 100vh);
   }
 }
 
@@ -165,6 +167,12 @@ html {
   .app-window {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+}
+
+/* The root is already sized to the area above the keyboard, so the home
+   indicator inset must not add an extra band above the keyboard. */
+html[data-keyboard-open="true"] .app-window {
+  padding-bottom: 0;
 }
 
 @media (min-width: 1024px) {

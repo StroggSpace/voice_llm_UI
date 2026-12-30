@@ -14,9 +14,11 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 снизу, окно остаётся скруглённой рамкой с `safe-area-inset-bottom` внутри `.app-window`
 (плюс отступы у сайдбара/входа/уведомлений), высота корня — `100%`, а в
 `display-mode: standalone/fullscreen` — `100vh` (лечит iOS-квирк холодного старта,
-когда `100dvh`/`100%` короче экрана на safe-area сверху), клавиатура — через
-viewport meta (`interactive-widget=resizes-content`) без JS-подгонки высоты,
-16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
+когда `100dvh`/`100%` короче экрана на safe-area сверху), клавиатура — viewport meta
+(`interactive-widget=resizes-content`) + `useIOSKeyboardViewport` (iOS игнорирует
+`interactive-widget`, WebKit #259770: хук на время клавиатуры синхронизирует
+`--app-height` с `visualViewport.height` и удерживает scroll страницы в 0, не трогая
+скролл чата), 16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
 `user-scalable=no`, `touch-action: manipulation`, блокировка gesture/pinch-событий в
 `useNativeZoomLock`), touch-таргеты 44px, `default` статус-бар, splash screens,
 manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
@@ -66,7 +68,8 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
   `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,
   `useChatAutoScroll`, `useSettingsController`, `useVoiceSession`, `useOrbSignal`,
-  `useWakeLock`, `useNativeZoomLock`, `usePwaNotifications` и др.), чистые функции — в `src/lib/utils`.
+  `useWakeLock`, `useNativeZoomLock`, `useIOSKeyboardViewport`, `usePwaNotifications`
+  и др.), чистые функции — в `src/lib/utils`.
   Константы, конфиги, тексты и пресеты живут отдельно в `src/config/*`.
 - Единый центр уведомлений (`NotificationCenter` + стор `lib/notifications.ts`):
   PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с

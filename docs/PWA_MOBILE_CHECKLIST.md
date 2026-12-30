@@ -70,12 +70,21 @@
 
 ## Клавиатура и ввод
 
-- [x] Без JS-костылей: нет `useMobileViewport`, `visualViewport`-слушателей,
-  `--app-height`, `--keyboard-inset`, `data-keyboard-open` и `offsetTop`-сдвигов.
-  Высоту задают `interactive-widget=resizes-content` в viewport meta, `h-full` у
-  корня приложения и `.app-frame` без фиксированной высоты.
-- [x] `html/body/#root` и корень приложения — `height: 100%` (в standalone — `100vh`);
-  клавиатура ресайзит layout viewport, интерфейс не прыгает.
+- [x] `interactive-widget=resizes-content` оставлен в viewport meta, но iOS/WebKit его
+  не реализует (WebKit #259770): клавиатура уменьшает `visualViewport`, а layout
+  viewport остаётся полным, из-за чего iOS панорамирует страницу и окно прыгает.
+- [x] `useIOSKeyboardViewport` (только iOS): при фокусе на текстовом поле и реальном
+  уменьшении `visualViewport` (порог 80px от `innerHeight` или 120px/16% от
+  `screen.height`) выставляет `--app-height = visualViewport.height` и
+  `data-keyboard-open=true`; при закрытии клавиатуры возвращает CSS-fallback
+  (`100%` в браузере, `100vh` в standalone). `data-keyboard-open` убирает лишний
+  `safe-area-inset-bottom` у `.app-window`, чтобы не было полосы над клавиатурой.
+- [x] Хук удерживает scroll страницы в 0 (`window.scrollTo`, `scrollingElement`,
+  `html`, `body`) на focusin/focusout, `visualViewport.scroll` и с задержками
+  `0/16/50/100/200/420/800/1200ms`; внутренний скролл чата не затрагивается.
+- [x] `html/body/#root` — `height: var(--app-height, 100%)`, в
+  `display-mode: standalone/fullscreen` fallback `100vh`; корень приложения `h-full`.
+  Окно остаётся на месте над клавиатурой, без панорамирования и пустых полос.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
@@ -111,7 +120,8 @@
 - `npm run typecheck` — OK.
 - `npm run build` — OK; manifest и SW пересобраны; splash/screenshots исключены из precache.
 - Chrome DevTools mobile emulation:
-  - высота окна следует viewport без JS-переменных (844px → 520px);
+  - `--app-height` задаётся только на время клавиатуры (iOS), в покое работает
+    CSS-fallback `100%` / `100vh` в standalone;
   - inputs: `font-size: 16px`, высота 44px;
   - окно на мобильном: скруглённая рамка, bottom = `innerHeight - 12`; сайдбар сдвигает окно на `min(74vw, 20rem)`;
   - пункты бокового меню: 48px; кнопки шапки: 44px;

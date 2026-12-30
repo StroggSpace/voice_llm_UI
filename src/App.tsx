@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { WORKSPACE_COPY } from "./config/app";
 import { useAuth, type AuthState } from "./hooks/useAuth";
+import { useIOSKeyboardViewport } from "./hooks/useIOSKeyboardViewport";
 import { useNativeZoomLock } from "./hooks/useNativeZoomLock";
 import { LoginScreen } from "./components/LoginScreen";
 import { NotificationCenter } from "./components/NotificationCenter";
@@ -52,6 +53,7 @@ function AuthGate({ auth, onRetry, onLoginSuccess, onLogout }: AuthGateProps) {
 
 export default function App() {
   useNativeZoomLock();
+  useIOSKeyboardViewport();
   const { auth, retry, handleLoginSuccess, handleLogout } = useAuth();
 
   return (
