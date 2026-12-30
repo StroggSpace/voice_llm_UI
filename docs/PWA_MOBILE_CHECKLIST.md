@@ -73,15 +73,21 @@
 - [x] `interactive-widget=resizes-content` оставлен в viewport meta, но iOS/WebKit его
   не реализует (WebKit #259770): клавиатура уменьшает `visualViewport`, а layout
   viewport остаётся полным, из-за чего iOS панорамирует страницу и окно прыгает.
-- [x] `useIOSKeyboardViewport` (только iOS): при фокусе на текстовом поле и реальном
-  уменьшении `visualViewport` (порог 80px от `innerHeight` или 120px/16% от
-  `screen.height`) выставляет `--app-height = visualViewport.height` и
-  `data-keyboard-open=true`; при закрытии клавиатуры возвращает CSS-fallback
-  (`100%` в браузере, `100vh` в standalone). `data-keyboard-open` убирает лишний
-  `safe-area-inset-bottom` у `.app-window`, чтобы не было полосы над клавиатурой.
-- [x] Хук удерживает scroll страницы в 0 (`window.scrollTo`, `scrollingElement`,
-  `html`, `body`) на focusin/focusout, `visualViewport.scroll` и с задержками
-  `0/16/50/100/200/420/800/1200ms`; внутренний скролл чата не затрагивается.
+- [x] `useIOSKeyboardViewport` (только iOS) решает две причины прыжков:
+  1. **Pre-lift до focus**: на `mousedown` (Safari запускает проверку видимости до
+     `focus`) корень заранее сжимается до последней известной высоты над клавиатурой
+     (первый раз — ~48% экрана), поэтому Safari видит инпут уже выше будущей
+     клавиатуры и не скроллит страницу. Если клавиатура не появилась (hardware
+     keyboard), через 1с pre-lift снимается.
+  2. **Синхронизация с visualViewport**: при реальном уменьшении `visualViewport`
+     (порог 80px от `innerHeight` или 140px/15% от `screen.height`) выставляется
+     `--app-height = visualViewport.height` и `data-keyboard-open=true`; при
+     закрытии возвращается CSS-fallback (`100%` в браузере, `100vh` в standalone).
+- [x] Scroll-lock страницы: `window.scrollTo`, `scrollingElement`, `html`, `body`
+  сбрасываются на `mousedown`, `focusin/focusout`, `window scroll` и
+  `visualViewport.scroll` только пока клавиатура активна; внутренний скролл чата не
+  затрагивается. `data-keyboard-open` убирает лишний `safe-area-inset-bottom` у
+  `.app-window`, чтобы не было полосы над клавиатурой.
 - [x] `html/body/#root` — `height: var(--app-height, 100%)`, в
   `display-mode: standalone/fullscreen` fallback `100vh`; корень приложения `h-full`.
   Окно остаётся на месте над клавиатурой, без панорамирования и пустых полос.

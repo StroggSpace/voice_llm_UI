@@ -16,9 +16,9 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 `display-mode: standalone/fullscreen` — `100vh` (лечит iOS-квирк холодного старта,
 когда `100dvh`/`100%` короче экрана на safe-area сверху), клавиатура — viewport meta
 (`interactive-widget=resizes-content`) + `useIOSKeyboardViewport` (iOS игнорирует
-`interactive-widget`, WebKit #259770: хук на время клавиатуры синхронизирует
-`--app-height` с `visualViewport.height` и удерживает scroll страницы в 0, не трогая
-скролл чата), 16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
+`interactive-widget`, WebKit #259770: pre-lift корня до focus на `mousedown`, затем
+`--app-height = visualViewport.height` и scroll-lock страницы, не трогая скролл чата),
+16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
 `user-scalable=no`, `touch-action: manipulation`, блокировка gesture/pinch-событий в
 `useNativeZoomLock`), touch-таргеты 44px, `default` статус-бар, splash screens,
 manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lock в голосовом режиме.
