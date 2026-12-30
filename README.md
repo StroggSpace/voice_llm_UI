@@ -77,9 +77,12 @@ UI-компоненты и theme-provider, CSS-токены, PWA-обвязка 
 - Motion: все пресеты (переходы, variants страниц, шторки, уведомлений, орба)
   собраны в `src/config/motion.ts`; появление сообщений и карточек, смена страниц
   и активной задачи, слайд мобильной шторки, `MotionConfig reducedMotion="user"`.
-- Голосовой режим использует **ASCII ORB** на WebGL2 (`AsciiOrb`): шейдер с атласом
-  глифов Geist Mono, состояниями `idle/connecting/listening/thinking/speaking/error`,
-  реакцией на `ClientUserAudioLevel`/`ClientBotAudioLevel`; пауза вне экрана, DPR ≤ 2,
+- Голосовой режим использует **ASCII ORB** на WebGL2 (`AsciiOrb`): плотная сетка
+  (52 ячейки, 5–9px) и расширенный атлас из 23 глифов Geist Mono — органическое облако
+  с ярким кольцом, тёмным ядром и цветным потоком violet → blue → cyan. Состояния
+  `idle/connecting/listening/thinking/speaking/error` плавно перетекают друг в друга
+  за 0.9с (интерполяция параметров шейдера), есть реакция на
+  `ClientUserAudioLevel`/`ClientBotAudioLevel`; пауза вне экрана, DPR ≤ 2,
   статичный кадр при `prefers-reduced-motion`. Ответы ассистента появляются через
   `AsciiReveal` (декодирование из ASCII-шума).
 - Состояние авторизации — явная машина состояний (`loading / authenticated /
