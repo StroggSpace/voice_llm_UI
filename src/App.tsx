@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button, ErrorCard, SpinLoader } from "@pipecat-ai/voice-ui-kit";
 import { LoginScreen } from "./components/LoginScreen";
+import { NotificationCenter } from "./components/NotificationCenter";
 import { PwaStatus } from "./components/PwaStatus";
 import { fetchSession, logout } from "./lib/api";
+import { dismissAllNotifications } from "./lib/notifications";
 
 // Рабочее пространство грузится после входа: экран логина остаётся лёгким,
 // а PWA кеширует чанк для офлайна.
@@ -65,6 +67,7 @@ export default function App() {
     } catch (error) {
       console.error("Logout request failed", error);
     } finally {
+      dismissAllNotifications();
       setAuth({ status: "unauthenticated" });
     }
   }, []);
@@ -72,6 +75,7 @@ export default function App() {
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <PwaStatus />
+      <NotificationCenter />
 
       {auth.status === "loading" ? (
         <main className="flex flex-1 items-center justify-center gap-3">

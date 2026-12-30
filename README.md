@@ -2,7 +2,7 @@
 
 PWA-клиент голосового ассистента: **React 19 + Vite 8 + TypeScript 6 + Tailwind 4**,
 **UI SDK** `@ui-sdk/react` / `@ui-sdk/core` 0.1.0-beta.26 (доступные поведения, диалоги,
-выбор, вкладки, командная палитра, тосты, drawer), **Motion 15.0.4** (`motion/react` —
+выбор, вкладки, командная палитра, drawer), **Motion 15.0.4** (`motion/react` —
 layout/enter/exit-анимации, reduced-motion) и официальные рельсы Pipecat —
 **Voice UI Kit 0.14.2**, `@pipecat-ai/client-js` 1.20.0, `@pipecat-ai/client-react` 1.13.0,
 `@pipecat-ai/websocket-transport` 1.9.1.
@@ -31,7 +31,11 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
   Переключатель — `ThemeMenu` и команды темы в палитре.
 - UI SDK используется как слой поведений: `Dialog`/`Field`/`Select`/`Input` в настройках,
   `ToggleGroup` в фильтрах задач, `Tabs` в мобильной навигации, `Command` в палитре,
-  `Toast` для фоновых уведомлений, `Drawer` для голосового диалога.
+  `Drawer` для голосового диалога.
+- Единый центр уведомлений (`NotificationCenter` + стор `lib/notifications.ts`):
+  PWA/сеть/сервис/задачи/настройки показываются в одном стеке сверху справа с
+  Motion-анимацией; офлайн и доступное обновление — persistent-уведомления,
+  остальные — временные с действиями («Повторить», «Открыть», «Обновить»).
 - Motion + React 19.3 `<ViewTransition>`: появление сообщений, карточек и панели
   закреплённой задачи (`pin` → морфинг/въезд панели), `MotionConfig reducedMotion="user"`.
 - Голосовой консоль использует **ASCII ORB** на WebGL2 (`AsciiOrb`): шейдер с атласом
@@ -42,8 +46,9 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
 - Состояние авторизации — явная машина состояний (`loading / authenticated /
   unauthenticated / error`), состояние соединения — `usePipecatConnectionState`.
 - PWA: Workbox precache только статики, `skipWaiting: false`, `clientsClaim: false`,
-  обновление применяется кнопкой в баннере (не посреди разговора); `/api`, `/healthz`
-  и `/ws` не кешируются и не перехватываются service worker'ом.
+  обновление применяется кнопкой в уведомлении (не посреди разговора); `/api`, `/healthz`
+  и `/ws` не кешируются и не перехватываются service worker'ом. Баннер «готово к офлайну»
+  не показывается — приложение требует сеть.
 
 ## Контракт с бэкендом
 
@@ -107,8 +112,10 @@ src/main.tsx               шрифты, токены, ThemeProvider, StrictMode
 src/App.tsx                авторизация, lazy-загрузка рабочего пространства
 src/lib/api.ts             типизированные fetch-обёртки всего HTTP API бэкенда
 src/components/LoginScreen.tsx   вход по коду на примитивах UI Kit
-src/components/AssistantApp.tsx  единое пространство: шапка, опрос, задачи, тосты,
+src/components/AssistantApp.tsx  единое пространство: шапка, опрос, задачи,
                                  палитра, мобильные вкладки, голос и настройки
+src/lib/notifications.ts        стор единого центра уведомлений
+src/components/NotificationCenter.tsx  стек уведомлений (Motion, PWA/сеть/сервис/задачи)
 src/components/voice/VoiceControl.tsx  кнопка микрофона + Voice Console Drawer
                                  (PipecatAppBase + Voice UI Kit + ASCII Orb)
 src/components/voice/AsciiOrb.tsx      WebGL2 ASCII-орб со шрифтовым атласом и состояниями
@@ -119,7 +126,7 @@ src/components/chat/             TasksPanel, ChatPanel, PinnedTaskPanel,
                                  FormCard, PermissionCard, ChatMessageList, styles
 src/components/SettingsDialog.tsx модалка настроек голоса на UI SDK Dialog/Field/Select
 src/components/ThemeMenu.tsx     выбор темы (светлая/тёмная/системная)
-src/components/PwaStatus.tsx     баннеры офлайна/обновления/готовности к офлайну
+src/components/PwaStatus.tsx     мост сети/PWA/обновлений в NotificationCenter
 src/theme.css              токены Voice UI Kit и UI SDK + Tailwind 4
 ```
 

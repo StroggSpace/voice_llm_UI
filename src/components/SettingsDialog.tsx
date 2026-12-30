@@ -30,6 +30,7 @@ import {
   updateSettings,
   type SettingsData,
 } from "../lib/api";
+import { dismissNotification, notify } from "../lib/notifications";
 import { BTN_PRIMARY, BTN_SECONDARY, INPUT_CLASS } from "./chat/styles";
 
 interface SettingsDialogProps {
@@ -79,7 +80,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,7 +118,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
     }
     setSaving(true);
     setError(null);
-    setSaved(null);
     try {
       const updated = await updateSettings({
         tts_speaker: form.speaker,
@@ -127,9 +126,24 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
       });
       setData(updated);
       setForm(formFromData(updated));
-      setSaved("Сохранено. Применится к новой голосовой сессии.");
+      dismissNotification("settings-error");
+      notify({
+        key: "settings-saved",
+        kind: "settings",
+        severity: "success",
+        title: "Настройки сохранены",
+        description: "Применятся к новой голосовой сессии.",
+        duration: 4000,
+      });
     } catch (err) {
       setError(describeError(err));
+      notify({
+        key: "settings-error",
+        kind: "settings",
+        severity: "error",
+        title: "Не удалось сохранить настройки",
+        description: describeError(err),
+      });
     } finally {
       setSaving(false);
     }
@@ -139,14 +153,28 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
     if (busy) return;
     setResetting(true);
     setError(null);
-    setSaved(null);
     try {
       const updated = await resetSettings();
       setData(updated);
       setForm(formFromData(updated));
-      setSaved("Сброшено к значениям по умолчанию.");
+      dismissNotification("settings-error");
+      notify({
+        key: "settings-saved",
+        kind: "settings",
+        severity: "success",
+        title: "Настройки сброшены",
+        description: "Вернулись значения из конфигурации по умолчанию.",
+        duration: 4000,
+      });
     } catch (err) {
       setError(describeError(err));
+      notify({
+        key: "settings-error",
+        kind: "settings",
+        severity: "error",
+        title: "Не удалось сбросить настройки",
+        description: describeError(err),
+      });
     } finally {
       setResetting(false);
     }
@@ -200,7 +228,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                 value={form.speaker}
                 onValueChange={(value: string | null) => {
                   if (!value) return;
-                  setSaved(null);
                   setForm((prev) => ({ ...prev, speaker: value }));
                 }}
                 disabled={busy}
@@ -234,7 +261,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                 value={form.vadStop}
                 disabled={busy}
                 onChange={(event) => {
-                  setSaved(null);
                   setForm((prev) => ({ ...prev, vadStop: event.target.value }));
                 }}
               />
@@ -254,7 +280,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                 value={form.idleTimeout}
                 disabled={busy}
                 onChange={(event) => {
-                  setSaved(null);
                   setForm((prev) => ({ ...prev, idleTimeout: event.target.value }));
                 }}
               />
@@ -275,14 +300,6 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                 className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
               >
                 {error}
-              </p>
-            ) : null}
-            {saved ? (
-              <p
-                role="status"
-                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
-              >
-                {saved}
               </p>
             ) : null}
 

@@ -1,13 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import {
-  Banner,
-  BannerAction,
-  BannerClose,
-  BannerTitle,
-} from "@pipecat-ai/voice-ui-kit";
+import { dismissNotification, notify } from "../lib/notifications";
 
-/** Следим за online/offline без внешних зависимостей. */
 function useOnlineStatus(): boolean {
   const [online, setOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine,
@@ -27,16 +21,10 @@ function useOnlineStatus(): boolean {
   return online;
 }
 
-/**
- * PWA-статусы поверх интерфейса:
- * - нет сети (деструктивный баннер);
- * - приложение готово к офлайн-работе;
- * - доступно обновление (применяется только по кнопке, не посреди разговора).
- */
+/** Мост PWA/сети в единый центр уведомлений (сам ничего не рисует). */
 export function PwaStatus() {
   const online = useOnlineStatus();
   const {
-    offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
@@ -45,34 +33,45 @@ export function PwaStatus() {
     },
   });
 
-  if (online && !offlineReady && !needRefresh) {
-    return null;
-  }
+  useEffect(() => {
+    if (!online) {
+      notify({
+        key: "pwa-offline",
+        kind: "network",
+        severity: "warning",
+        title: "Нет подключения к сети",
+        description: "Ассистент недоступен без интернета.",
+        duration: null,
+        dismissible: false,
+      });
+    } else {
+      dismissNotification("pwa-offline");
+    }
+  }, [online]);
 
-  return (
-    <div className="flex shrink-0 flex-col gap-2 p-3 pb-0">
-      {!online ? (
-        <Banner variant="destructive" visible inset>
-          <BannerTitle>Нет подключения к сети</BannerTitle>
-        </Banner>
-      ) : null}
+  useEffect(() => {
+    if (needRefresh) {
+      notify({
+        key: "pwa-update",
+        kind: "pwa",
+        severity: "info",
+        title: "Доступно обновление",
+        description: "Новая версия интерфейса готова к установке.",
+        duration: null,
+        actions: [
+          {
+            label: "Обновить",
+            onClick: () => {
+              void updateServiceWorker(true);
+              setNeedRefresh(false);
+            },
+          },
+        ],
+      });
+    } else {
+      dismissNotification("pwa-update");
+    }
+  }, [needRefresh, setNeedRefresh, updateServiceWorker]);
 
-      {offlineReady ? (
-        <Banner visible inset onClose={() => setOfflineReady(false)}>
-          <BannerTitle>Приложение готово к работе офлайн</BannerTitle>
-          <BannerClose />
-        </Banner>
-      ) : null}
-
-      {needRefresh ? (
-        <Banner visible inset onClose={() => setNeedRefresh(false)}>
-          <BannerTitle>Доступно обновление</BannerTitle>
-          <BannerAction onClick={() => void updateServiceWorker(true)}>
-            Обновить
-          </BannerAction>
-          <BannerClose />
-        </Banner>
-      ) : null}
-    </div>
-  );
+  return null;
 }

@@ -10,15 +10,6 @@ import { SpinLoader, useTheme } from "@pipecat-ai/voice-ui-kit";
 import { Button } from "@ui-sdk/react/button";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
 import {
-  Toast,
-  ToastAction,
-  ToastClose,
-  ToastDescription,
-  ToastRegion,
-  ToastTitle,
-  createToaster,
-} from "@ui-sdk/react/toast";
-import {
   ApiError,
   cancelForm,
   completeTask,
@@ -34,6 +25,7 @@ import {
   type TaskInfo,
   type TaskStatus,
 } from "../lib/api";
+import { dismissNotification, notify } from "../lib/notifications";
 import { CommandPalette } from "./CommandPalette";
 import { SettingsDialog } from "./SettingsDialog";
 import { ThemeMenu } from "./ThemeMenu";
@@ -118,13 +110,10 @@ function LogoutIcon() {
 /** Единое рабочее пространство ассистента: диалог, задачи, голос, настройки. */
 export function AssistantApp({ onLogout }: AssistantAppProps) {
   const { setTheme } = useTheme();
-  const [toaster] = useState(() => createToaster());
   const [chat, setChat] = useState<ChatData | null>(null);
   const [tasks, setTasks] = useState<TaskInfo[]>([]);
   const [selectedStatuses, setSelectedStatuses] = useState<TaskStatus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>("chat");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -135,14 +124,14 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   const mountedRef = useRef(true);
   const refreshRef = useRef<() => Promise<void>>(async () => {});
   const transitionNextRef = useRef(false);
+  const lastPollErrorRef = useRef<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      toaster.dismiss();
     };
-  }, [toaster]);
+  }, []);
 
   const filterKey = [...selectedStatuses].sort().join(",");
 
@@ -175,24 +164,32 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
       tasksInitializedRef.current = true;
       if (finished) {
         const completedTask = finished;
-        toaster("Фоновая задача завершена", {
+        notify({
+          key: `task-complete-${completedTask.id}`,
+          kind: "task",
+          severity: "success",
+          title: "Фоновая задача завершена",
           description: completedTask.title,
-          action: {
-            label: "Открыть",
-            onAction: async () => {
-              await pinTask(completedTask.id);
-              setMobileView("task");
-              transitionNextRef.current = true;
-              await refreshRef.current();
+          duration: 9000,
+          actions: [
+            {
+              label: "Открыть",
+              onClick: async () => {
+                await pinTask(completedTask.id);
+                setMobileView("task");
+                transitionNextRef.current = true;
+                await refreshRef.current();
+              },
             },
-          },
+          ],
         });
       }
 
+      lastPollErrorRef.current = null;
+      dismissNotification("assistant-network");
       const apply = () => {
         setChat(chatData);
         setTasks(tasksData.tasks);
-        setError(null);
       };
       if (transitionNextRef.current) {
         transitionNextRef.current = false;
@@ -201,11 +198,31 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
         apply();
       }
     } catch (err) {
-      if (mountedRef.current) setError(describeError(err));
+      if (mountedRef.current) {
+        const message = describeError(err);
+        if (lastPollErrorRef.current !== message) {
+          lastPollErrorRef.current = message;
+          notify({
+            key: "assistant-network",
+            kind: "network",
+            severity: "error",
+            title: "Ошибка связи с ассистентом",
+            description: message,
+            actions: [
+              {
+                label: "Повторить",
+                onClick: () => {
+                  void refreshRef.current();
+                },
+              },
+            ],
+          });
+        }
+      }
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }, [filterKey, toaster]);
+  }, [filterKey]);
 
   useEffect(() => {
     refreshRef.current = refresh;
@@ -246,15 +263,29 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   ): Promise<boolean> => {
     if (busyAction) return false;
     setBusyAction(key);
-    setActionError(null);
     try {
       await action();
       if (withTransition) transitionNextRef.current = true;
       await refresh();
+      dismissNotification("action-error");
       return true;
     } catch (err) {
       transitionNextRef.current = false;
-      setActionError(describeError(err));
+      notify({
+        key: "action-error",
+        kind: "service",
+        severity: "error",
+        title: "Не удалось выполнить действие",
+        description: describeError(err),
+        actions: [
+          {
+            label: "Повторить",
+            onClick: () => {
+              void runAction(key, action, withTransition);
+            },
+          },
+        ],
+      });
       return false;
     } finally {
       setBusyAction(null);
@@ -264,13 +295,27 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   const handleSend = async (text: string): Promise<boolean> => {
     if (busyAction) return false;
     setBusyAction("send");
-    setActionError(null);
     try {
       await sendChatMessage(text);
       await refresh();
+      dismissNotification("action-send");
       return true;
     } catch (err) {
-      setActionError(describeError(err));
+      notify({
+        key: "action-send",
+        kind: "service",
+        severity: "error",
+        title: "Не удалось отправить сообщение",
+        description: describeError(err),
+        actions: [
+          {
+            label: "Повторить",
+            onClick: () => {
+              void handleSend(text);
+            },
+          },
+        ],
+      });
       return false;
     } finally {
       setBusyAction(null);
@@ -283,13 +328,27 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   ): Promise<boolean> => {
     if (busyAction) return false;
     setBusyAction(`form:${formId}`);
-    setActionError(null);
     try {
       await replyForm(formId, answer);
       await refresh();
+      dismissNotification("action-form");
       return true;
     } catch (err) {
-      setActionError(describeError(err));
+      notify({
+        key: "action-form",
+        kind: "service",
+        severity: "error",
+        title: "Не удалось ответить на вопрос",
+        description: describeError(err),
+        actions: [
+          {
+            label: "Повторить",
+            onClick: () => {
+              void handleReplyForm(formId, answer);
+            },
+          },
+        ],
+      });
       return false;
     } finally {
       setBusyAction(null);
@@ -306,13 +365,27 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
   ): Promise<boolean> => {
     if (busyAction) return false;
     setBusyAction(`perm:${requestId}`);
-    setActionError(null);
     try {
       await replyPermission(requestId, decision);
       await refresh();
+      dismissNotification("action-permission");
       return true;
     } catch (err) {
-      setActionError(describeError(err));
+      notify({
+        key: "action-permission",
+        kind: "service",
+        severity: "error",
+        title: "Не удалось отправить подтверждение",
+        description: describeError(err),
+        actions: [
+          {
+            label: "Повторить",
+            onClick: () => {
+              void handleReplyPermission(requestId, decision);
+            },
+          },
+        ],
+      });
       return false;
     } finally {
       setBusyAction(null);
@@ -367,11 +440,6 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
         chat.pending_permissions.length > 0 ||
         chat.running),
   );
-  const displayError = actionError ?? error;
-  const dismissError = () => {
-    setActionError(null);
-    setError(null);
-  };
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
@@ -447,34 +515,6 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
       </header>
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        {displayError ? (
-          <div className="mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-4">
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-3 rounded-lg border border-red-400/50 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-700 dark:text-red-300"
-            >
-              <span className="min-w-0 break-words">ERR / {displayError}</span>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  className="rounded-md border border-current px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider"
-                  onClick={() => void refresh()}
-                >
-                  Повторить
-                </button>
-                <button
-                  type="button"
-                  aria-label="Скрыть сообщение об ошибке"
-                  className="px-1 text-base leading-none"
-                  onClick={dismissError}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
         {chat ? (
           <div className="mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-4 lg:hidden">
             <Tabs
@@ -624,24 +664,6 @@ export function AssistantApp({ onLogout }: AssistantAppProps) {
           onLogout,
         }}
       />
-
-      <ToastRegion toaster={toaster}>
-        {() => (
-          <Toast className="flex w-full items-start justify-between gap-3 rounded-lg border border-border/80 bg-card p-3.5 text-card-foreground shadow-xl">
-            <div className="min-w-0">
-              <ToastTitle className="text-sm font-semibold" />
-              <ToastDescription className="mt-0.5 break-words text-xs text-muted-foreground" />
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <ToastAction className="h-8 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary" />
-              <ToastClose
-                aria-label="Закрыть уведомление"
-                className="inline-flex size-8 items-center justify-center rounded-md border-0 bg-transparent p-0 text-lg leading-none text-muted-foreground hover:bg-secondary hover:text-foreground"
-              />
-            </div>
-          </Toast>
-        )}
-      </ToastRegion>
     </div>
   );
 }
