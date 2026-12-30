@@ -23,6 +23,7 @@ import { ThemeMenu } from "./ThemeMenu";
 
 interface VoiceAppProps {
   onLogout: () => void | Promise<void>;
+  onSwitchMode: () => void;
 }
 
 // Константы вынесены на уровень модуля: PipecatAppBase пересоздаёт клиент
@@ -56,6 +57,7 @@ interface VoiceScreenProps {
   handleDisconnect?: () => void | Promise<void>;
   error: string | null;
   onLogout: () => void | Promise<void>;
+  onSwitchMode: () => void;
 }
 
 function VoiceScreen({
@@ -64,6 +66,7 @@ function VoiceScreen({
   handleDisconnect,
   error,
   onLogout,
+  onSwitchMode,
 }: VoiceScreenProps) {
   const { isConnected, isConnecting } = usePipecatConnectionState();
   const { messages } = usePipecatConversation();
@@ -113,6 +116,9 @@ function VoiceScreen({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={onSwitchMode}>
+            Чат
+          </Button>
           <ThemeMenu />
           <Button variant="ghost" size="sm" onClick={() => void onLogout()}>
             Выйти
@@ -188,7 +194,7 @@ function VoiceScreen({
 }
 
 /** Подключение к бэкенду через официальный WebSocketTransport и Voice UI Kit. */
-export function VoiceApp({ onLogout }: VoiceAppProps) {
+export function VoiceApp({ onLogout, onSwitchMode }: VoiceAppProps) {
   return (
     <PipecatAppBase
       transportType="websocket"
@@ -209,6 +215,7 @@ export function VoiceApp({ onLogout }: VoiceAppProps) {
             handleDisconnect={handleDisconnect}
             error={error ?? null}
             onLogout={onLogout}
+            onSwitchMode={onSwitchMode}
           />
         )
       }

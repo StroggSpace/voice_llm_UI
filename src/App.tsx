@@ -9,6 +9,21 @@ import { fetchSession, logout } from "./lib/api";
 const VoiceApp = lazy(() =>
   import("./components/VoiceApp").then((module) => ({ default: module.VoiceApp })),
 );
+const ChatApp = lazy(() =>
+  import("./components/ChatApp").then((module) => ({ default: module.ChatApp })),
+);
+
+type AppMode = "voice" | "chat";
+const MODE_STORAGE_KEY = "voice-assistant-mode";
+
+function initialMode(): AppMode {
+  if (typeof window === "undefined") return "voice";
+  try {
+    return window.localStorage.getItem(MODE_STORAGE_KEY) === "chat" ? "chat" : "voice";
+  } catch {
+    return "voice";
+  }
+}
 
 type AuthState =
   | { status: "loading" }
@@ -28,6 +43,16 @@ function describeError(error: unknown): string {
 
 export default function App() {
   const [auth, setAuth] = useState<AuthState>({ status: "loading" });
+  const [mode, setMode] = useState<AppMode>(initialMode);
+
+  const switchMode = useCallback((next: AppMode) => {
+    setMode(next);
+    try {
+      window.localStorage.setItem(MODE_STORAGE_KEY, next);
+    } catch {
+      // localStorage может быть недоступен — просто переключаемся в памяти
+    }
+  }, []);
 
   const applySession = useCallback((authenticated: boolean) => {
     setAuth({ status: authenticated ? "authenticated" : "unauthenticated" });
@@ -102,7 +127,17 @@ export default function App() {
             </main>
           }
         >
-          <VoiceApp onLogout={handleLogout} />
+          {mode === "chat" ? (
+            <ChatApp
+              onLogout={handleLogout}
+              onSwitchMode={() => switchMode("voice")}
+            />
+          ) : (
+            <VoiceApp
+              onLogout={handleLogout}
+              onSwitchMode={() => switchMode("chat")}
+            />
+          )}
         </Suspense>
       ) : null}
     </div>
