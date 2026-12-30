@@ -12,8 +12,8 @@ function prefersStandalone(): boolean {
 
 /**
  * Синхронизирует высоту приложения с visualViewport (клавиатура iOS),
- * выставляет CSS-переменные --app-height/--app-offset-top/--keyboard-inset
- * и класс pwa-standalone. Помогает держать композер над клавиатурой.
+ * выставляет CSS-переменные --app-height/--keyboard-inset и класс pwa-standalone.
+ * Не двигает shell по offsetTop и не вызывает scrollIntoView — без рывков.
  */
 export function useMobileViewport(): void {
   useEffect(() => {
@@ -21,26 +21,20 @@ export function useMobileViewport(): void {
     const viewport = window.visualViewport;
     let raf = 0;
     let lastHeight = 0;
-    let lastOffset = 0;
-    let lastKeyboard = 0;
+    let lastKeyboard = -1;
 
     const apply = () => {
       raf = 0;
       const height = Math.round(viewport?.height ?? window.innerHeight);
-      const offsetTop = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
       const scale = viewport?.scale ?? 1;
       if (viewport && scale > 1.05) {
         return;
       }
       const layoutHeight = Math.round(window.innerHeight);
-      const keyboard = Math.max(0, layoutHeight - height - offsetTop);
-      if (height !== lastHeight) {
+      const keyboard = Math.max(0, layoutHeight - height);
+      if (lastHeight === 0 || Math.abs(height - lastHeight) >= 2) {
         root.style.setProperty("--app-height", `${height}px`);
         lastHeight = height;
-      }
-      if (offsetTop !== lastOffset) {
-        root.style.setProperty("--app-offset-top", `${offsetTop}px`);
-        lastOffset = offsetTop;
       }
       if (keyboard !== lastKeyboard) {
         root.style.setProperty("--keyboard-inset", `${keyboard}px`);
@@ -58,33 +52,19 @@ export function useMobileViewport(): void {
       if (!raf) raf = window.requestAnimationFrame(apply);
     };
 
-    const handleFocusIn = (event: FocusEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
-      if (!target.matches("input, textarea, select, [contenteditable='true']")) return;
-      window.setTimeout(() => {
-        target.scrollIntoView({ block: "nearest", inline: "nearest" });
-        schedule();
-      }, 320);
-    };
-
     const displayModeQuery = window.matchMedia("(display-mode: standalone)");
 
     apply();
     viewport?.addEventListener("resize", schedule);
-    viewport?.addEventListener("scroll", schedule);
     window.addEventListener("resize", schedule);
     window.addEventListener("orientationchange", schedule);
-    document.addEventListener("focusin", handleFocusIn);
     displayModeQuery.addEventListener?.("change", schedule);
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       viewport?.removeEventListener("resize", schedule);
-      viewport?.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("orientationchange", schedule);
-      document.removeEventListener("focusin", handleFocusIn);
       displayModeQuery.removeEventListener?.("change", schedule);
     };
   }, []);

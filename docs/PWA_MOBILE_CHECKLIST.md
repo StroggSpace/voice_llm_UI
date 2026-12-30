@@ -28,8 +28,8 @@
 
 ## Safe areas и layout
 
-- [x] `.app-shell` привязан к `--app-height` (visualViewport) и `--app-offset-top`,
-  боковые `safe-area-inset-left/right`.
+- [x] `.app-shell` привязан к `--app-height` (visualViewport) и закреплён `top: 0`
+  (без сдвига по `offsetTop`, чтобы не было рывка), боковые `safe-area-inset-left/right`.
 - [x] Header с `safe-area-inset-top`; main с `safe-area-inset-bottom`.
 - [x] Голосовой drawer: header с `safe-area-inset-top`, footer с
   `safe-area-inset-bottom`, боковые safe-area отступы.
@@ -43,10 +43,10 @@
 
 ## Клавиатура и ввод
 
-- [x] `useMobileViewport()` слушает `visualViewport` `resize/scroll`,
-  `orientationchange`, `window.resize`; выставляет `--app-height`,
-  `--app-offset-top`, `--keyboard-inset`, `data-keyboard-open`; игнорирует pinch-zoom.
-- [x] `focusin` для `input/textarea/select/contenteditable` → `scrollIntoView({block:"nearest"})`.
+- [x] `useMobileViewport()` слушает `visualViewport` `resize`, `orientationchange`,
+  `window.resize`; выставляет `--app-height` (порог 2px), `--keyboard-inset`,
+  `data-keyboard-open`; игнорирует pinch-zoom; не двигает shell по `offsetTop`
+  и не вызывает принудительный `scrollIntoView` после фокуса (убраны рывки).
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
