@@ -1,0 +1,65 @@
+@import "@pipecat-ai/voice-ui-kit/styles";
+@import "tailwindcss";
+
+/* Единая система токенов: объявляем цвета/шрифты в @theme, чтобы Tailwind
+   сгенерировал все утилиты (bg-*, text-*, border-*), а Voice UI Kit читал те же
+   CSS-переменные. Тёмная тема — только переопределение переменных в .dark. */
+@theme {
+  --font-sans: "Geist Variable", "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono Variable", "SF Mono", Consolas, "Roboto Mono", monospace;
+
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0f172a;
+  --color-primary: #0284c7;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e2e8f0;
+  --color-secondary-foreground: #0f172a;
+  --color-muted: #e2e8f0;
+  --color-muted-foreground: #64748b;
+  --color-accent: #e0f2fe;
+  --color-accent-foreground: #0c4a6e;
+  --color-border: #cbd5e1;
+  --color-input: #cbd5e1;
+  --color-ring: #0ea5e9;
+  --color-agent: #0284c7;
+  --color-client: #6366f1;
+}
+
+.dark {
+  --color-background: #0b1220;
+  --color-foreground: #e2e8f0;
+  --color-card: #111a2e;
+  --color-card-foreground: #e2e8f0;
+  --color-popover: #111a2e;
+  --color-popover-foreground: #e2e8f0;
+  --color-primary: #38bdf8;
+  --color-primary-foreground: #082f49;
+  --color-secondary: #1e293b;
+  --color-secondary-foreground: #e2e8f0;
+  --color-muted: #1e293b;
+  --color-muted-foreground: #94a3b8;
+  --color-accent: #1e3a5f;
+  --color-accent-foreground: #e0f2fe;
+  --color-border: #273449;
+  --color-input: #334155;
+  --color-ring: #38bdf8;
+  --color-agent: #38bdf8;
+  --color-client: #818cf8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  overscroll-behavior-y: none;
+}
