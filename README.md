@@ -10,10 +10,11 @@ layout/enter/exit-анимации, reduced-motion) и официальные р
 
 Визуальный язык — **Engineering Minimalism**: графит/бумага, hairline-границы, Geist Mono
 для метаданных, сигнальный cyan, blueprint-сетка; ASCII-орб и ASCII-раскрытие текста.
-Мобильный PWA-слой: `.app-frame` учитывает safe-area сверху/по бокам, окно доходит
-до нижнего края экрана, а `safe-area-inset-bottom` применяется внутри `.app-window`
-(плюс отступы у сайдбара/входа/уведомлений), клавиатура — только через viewport meta
-(`interactive-widget=resizes-content`) и `100dvh` без JS-подгонки высоты,
+Мобильный PWA-слой: `.app-frame` учитывает safe-area сверху/по бокам и даёт 12px
+снизу, окно остаётся скруглённой рамкой с `safe-area-inset-bottom` внутри `.app-window`
+(плюс отступы у сайдбара/входа/уведомлений), высота корня — `100%` от viewport
+(без `dvh`-квирков iOS standalone), клавиатура — только через viewport meta
+(`interactive-widget=resizes-content`) и без JS-подгонки высоты,
 16px-поля без iOS-зума, запрет нативного зума iPhone (`maximum-scale=1`,
 `user-scalable=no`, `touch-action: manipulation`, блокировка gesture/pinch-событий в
 `useNativeZoomLock`), touch-таргеты 44px, `default` статус-бар, splash screens,
@@ -27,8 +28,8 @@ manifest shortcuts/screenshots/launch_handler, аудиосессия и Wake Lo
 пункты «Чат», «Голос», «Задачи», «Настройки», внизу две круглые кнопки по краям
 (`justify-between`) — переключение темы по клику (светлая → тёмная → системная) и выход.
 На десктопе сайдбар сворачивается в иконочный рейл кнопкой в шапке окна. На мобильном
-окно занимает всю ширину экрана за вычетом боковых/верхнего отступов и доходит до
-нижнего края (safe-area снизу — внутри окна); кнопка меню открывает сайдбар, окно
+окно лежит в скруглённой рамке: сверху/по бокам safe-area + отступ, снизу 12px до края,
+а home-indicator safe-area учтён внутри окна; кнопка меню открывает сайдбар, окно
 сдвигается вправо на ширину меню `min(74vw, 20rem)`, оставляя видимой заметную полосу
 с контентом. Чат — только текстовый композер на всю ширину окна (микрофон не дублируется,
 голос — отдельная страница в сайдбаре). Страница задач показывает список с фильтрами,
@@ -53,12 +54,13 @@ PWA-обвязка и HTTP-клиент к бэкенду. Транспорт, �
   Переключатель — круглая кнопка `ThemeCycleButton` (хук `useThemeCycle`) в сайдбаре и на входе.
 - Собственный UI-кит `src/components/ui` — единственный слой визуальных компонентов:
   `Button`/`IconButton`, `Card`, `Badge`/`StatusDot`, `Field`/`Input`/`Textarea`,
-  `Select`, `Toggle`, `Menu`, `EmptyState`, `LoadingState`/`ErrorState`,
+  `Toggle`, `EmptyState`, `LoadingState`/`ErrorState`, `Screen`,
   `Spinner`, `SectionLabel`/`Divider`. Все варианты и размеры — в `ui/presets.ts` на
   CSS-токенах; бизнес-компоненты не собирают классы кнопок/полей вручную.
+  Модалок и поповеров нет; настройки — инлайн-форма с кнопками выбора голоса.
   Произвольные значения Tailwind не используются — доп. ступени шрифта, tracking,
   радиусы и safe-area утилиты описаны в `theme.css` (`@theme` / `@utility`).
-- UI SDK используется как слой поведений: `Field`/`Select`/`Input` в настройках,
+- UI SDK используется как слой поведений: `Field`/`Input` в настройках,
   `ToggleGroup` в фильтрах задач, `Button`/`Textarea` в композере и навигации.
 - Вся логика вынесена в хуки `src/hooks` (`useAuth`, `useAssistantData`,
   `useAssistantActions`, `useAssistantNavigation`, `useComposer`, `useFormCard`,

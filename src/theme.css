@@ -138,22 +138,20 @@ html {
   text-size-adjust: 100%;
 }
 
-/* Каркас окна: safe-area учитывается снаружи, но снизу окно доходит до края
-   экрана (safe-area снизу переносится внутрь окна). Клавиатуру ресайзит
-   viewport meta (interactive-widget=resizes-content), без JS-подгонки высоты. */
+/* Каркас окна: сверху/по бокам safe-area снаружи, снизу окно почти у края
+   экрана (12px), а safe-area снизу применяется внутри скруглённого окна.
+   Клавиатуру ресайзит viewport meta (interactive-widget=resizes-content). */
 .app-frame {
   padding:
     max(0.75rem, env(safe-area-inset-top, 0px))
     max(0.75rem, env(safe-area-inset-right, 0px))
-    0
+    0.75rem
     max(0.75rem, env(safe-area-inset-left, 0px));
 }
 
 @media (max-width: 1023px) {
   .app-window {
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
   }
 }
 

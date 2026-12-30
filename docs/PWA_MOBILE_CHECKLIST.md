@@ -30,9 +30,13 @@
 
 ## Safe areas и layout
 
-- [x] `.app-frame`: safe-area top/right/left; снизу padding `0`, поэтому окно на
-  телефоне доходит до нижнего края экрана. `env(safe-area-inset-bottom)` применяется
-  внутри `.app-window` как `padding-bottom`, а нижние углы окна на мобильном прямые.
+- [x] `.app-frame`: safe-area top/left/right + `12px` снизу; окно страницы остаётся
+  скруглённой рамкой (`rounded-window`) со всех углов и доходит почти до нижнего края.
+- [x] `safe-area-inset-bottom` применяется внутри `.app-window` как `padding-bottom` —
+  контент не залезает под home indicator, а рамка окна остаётся у края экрана.
+- [x] Высота корня приложения — `h-full` (100% от `html/body/#root`, которые 100%);
+  `100dvh` в iOS standalone занижал высоту и оставлял пустую полосу снизу, поэтому не
+  используется. Окно заполняет viewport.
 - [x] Мобильный сайдбар (absolute поверх `.app-frame`) имеет собственные
   safe-area отступы `pt-safe-drawer` / `pb-safe-drawer` / `pl-safe-drawer`.
 - [x] LoginScreen: safe padding сверху/снизу, кнопка темы учитывает верхний inset.
@@ -64,10 +68,10 @@
 
 - [x] Без JS-костылей: нет `useMobileViewport`, `visualViewport`-слушателей,
   `--app-height`, `--keyboard-inset`, `data-keyboard-open` и `offsetTop`-сдвигов.
-  Высоту задают `interactive-widget=resizes-content` в viewport meta, `h-dvh` у
+  Высоту задают `interactive-widget=resizes-content` в viewport meta, `h-full` у
   корня приложения и `.app-frame` без фиксированной высоты.
-- [x] `100dvh` у корня приложения, `html/body/#root` `height: 100%`; клавиатура
-  ресайзит layout viewport, интерфейс не прыгает.
+- [x] `html/body/#root` и корень приложения — `height: 100%`; клавиатура ресайзит
+  layout viewport, интерфейс не прыгает.
 - [x] Все поля на мобильных имеют вычисленный `font-size: 16px` (нет авто-зума Safari):
   проверены textarea чата, inputs и select-trigger настроек, включая landscape/coarse.
 - [x] UI SDK: `--ui-font-size: 1rem` на мобильных/coarse pointer.
@@ -103,9 +107,9 @@
 - `npm run typecheck` — OK.
 - `npm run build` — OK; manifest и SW пересобраны; splash/screenshots исключены из precache.
 - Chrome DevTools mobile emulation:
-  - высота окна следует `100dvh` без JS-переменных (844px → 520px);
+  - высота окна следует viewport без JS-переменных (844px → 520px);
   - inputs: `font-size: 16px`, высота 44px;
-  - окно на мобильном: `bottom === innerHeight`; сайдбар сдвигает окно на `min(74vw, 20rem)`;
+  - окно на мобильном: скруглённая рамка, bottom = `innerHeight - 12`; сайдбар сдвигает окно на `min(74vw, 20rem)`;
   - пункты бокового меню: 48px; кнопки шапки: 44px;
   - `scrollWidth === innerWidth` (нет горизонтального overflow);
   - shortcut `/?action=voice` открывает Voice Console и очищает query.
